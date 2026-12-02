@@ -33,3 +33,40 @@ export async function openAudio(options?: AudioOptions): Promise<AudioHarness> {
 export async function releaseEngines(): Promise<void> {
   await Promise.all(engines.splice(0).map((engine) => engine.stop()));
 }
+
+/** Lets resolved and rejected promises run their callbacks. */
+export async function flush(): Promise<void> {
+  for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
+}
+
+/** `document.addEventListener` and `removeEventListener` calls, by event type. `restore` undoes the wrap. */
+export function watchListeners(): { added: string[]; removed: string[]; restore: () => void } {
+  const added: string[] = [];
+  const removed: string[] = [];
+  const add = document.addEventListener.bind(document);
+  const remove = document.removeEventListener.bind(document);
+  document.addEventListener = (
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ) => {
+    added.push(type);
+    add(type, listener, options);
+  };
+  document.removeEventListener = (
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions,
+  ) => {
+    removed.push(type);
+    remove(type, listener, options);
+  };
+  return {
+    added,
+    removed,
+    restore() {
+      document.addEventListener = add;
+      document.removeEventListener = remove;
+    },
+  };
+}

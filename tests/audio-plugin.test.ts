@@ -1,7 +1,8 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 import { createAudioPlugin } from "../src/index.js";
 import { FakeContext } from "./support/fake-audio.js";
-import { openAudio, openEngine, releaseEngines } from "./support/audio.js";
+import { openAudio, openEngine, releaseEngines, watchListeners } from "./support/audio.js";
 
 afterEach(releaseEngines);
 
@@ -116,6 +117,37 @@ describe("install and lifecycle", () => {
     await engine.use(createAudioPlugin(options));
     expect(contexts.map((c) => c.closeCalls)).toEqual([1, 0]);
     expect(engine.inject("audio").state).toBe("locked");
+  });
+
+  it("teardown removes every DOM listener", async () => {
+    const watch = watchListeners();
+    try {
+      const { engine } = await openAudio({ context: () => new FakeContext("suspended") });
+      expect(watch.added.slice().sort()).toEqual(
+        ["keydown", "pointerdown", "touchend", "visibilitychange"].sort(),
+      );
+      expect(watch.removed).toEqual([]);
+      await engine.stop();
+      expect(watch.removed.slice().sort()).toEqual(watch.added.slice().sort());
+    } finally {
+      watch.restore();
+    }
+  });
+
+  it("unuse then use again leaves one live set of listeners", async () => {
+    const watch = watchListeners();
+    try {
+      const options = { context: () => new FakeContext("suspended") };
+      const engine = await openEngine();
+      await engine.use(createAudioPlugin(options));
+      await engine.unuse("@gwenjs/audio");
+      expect(watch.removed).toHaveLength(4);
+      await engine.use(createAudioPlugin(options));
+      expect(watch.added).toHaveLength(8);
+      expect(watch.removed).toHaveLength(4);
+    } finally {
+      watch.restore();
+    }
   });
 
   it("two engines have independent contexts, buses and states", async () => {

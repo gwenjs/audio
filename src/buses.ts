@@ -15,6 +15,8 @@ export interface Buses {
   volume(name: string): number;
   setVolume(name: string, value: number): void;
   setMuted(name: string, muted: boolean): void;
+  /** Gain node of a bus, or `undefined` when there is no context or the bus is unknown. */
+  node(name: string): GainNodeLike | undefined;
   /** Disconnects every node. */
   dispose(): void;
 }
@@ -54,6 +56,7 @@ export function createBuses(
       bus.muted = muted;
       apply(bus);
     },
+    node: (name) => buses.get(name)?.node,
     dispose() {
       for (const bus of buses.values()) bus.node?.disconnect();
     },

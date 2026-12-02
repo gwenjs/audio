@@ -17,15 +17,22 @@ export interface AudioRuntime {
   busNode(name: string): GainNodeLike | undefined;
   /** Runs `job` now when the context runs, after the first unlock when it is locked, never when unavailable. */
   whenReady(job: () => void): void;
-  /** Disconnects every bus and closes the context. */
+  /** Removes every DOM listener, disconnects every bus and closes the context. */
   dispose(): void;
 }
+
+const UNLOCK_EVENTS = ["pointerdown", "keydown", "touchend"] as const;
 
 const runtimes = new WeakMap<AudioService, AudioRuntime>();
 
 /** The runtime behind a service provided by `createAudioPlugin`, or `undefined` for any other object. */
 export function runtimeOf(service: AudioService): AudioRuntime | undefined {
   return runtimes.get(service);
+}
+
+/** Binds a runtime to its service. Called once per `setup()`. */
+export function bindRuntime(service: AudioService, runtime: AudioRuntime): void {
+  runtimes.set(service, runtime);
 }
 
 function resolveContext(options: Readonly<AudioOptions>): AudioContextLike | undefined {
@@ -39,6 +46,50 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
   const buses = createBuses(context, options);
   let state: AudioState = "unavailable";
   if (context !== undefined) state = context.state === "running" ? "running" : "locked";
+  const queue: Array<() => void> = [];
+  const removers: Array<() => void> = [];
+  let unlocking = false;
+
+  const listen = (types: readonly string[], handler: () => void): (() => void) => {
+    if (typeof document === "undefined") return () => {};
+    for (const type of types) document.addEventListener(type, handler);
+    const remove = (): void => {
+      for (const type of types) document.removeEventListener(type, handler);
+    };
+    removers.push(remove);
+    return remove;
+  };
+
+  if (context !== undefined && state === "locked") {
+    const stop = listen(UNLOCK_EVENTS, () => {
+      if (unlocking) return;
+      unlocking = true;
+      context.resume().then(
+        () => {
+          unlocking = false;
+          state = "running";
+          stop();
+          for (const job of queue.splice(0)) job();
+        },
+        () => {
+          unlocking = false;
+        },
+      );
+    });
+  }
+
+  if (context !== undefined && options.pauseOnHidden === true) {
+    listen(["visibilitychange"], () => {
+      if (document.hidden && state === "running") {
+        state = "suspended";
+        void context.suspend();
+      } else if (!document.hidden && state === "suspended") {
+        state = "running";
+        void context.resume();
+      }
+    });
+  }
+
   return {
     get state() {
       return state;
@@ -46,8 +97,13 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
     context,
     buses,
     busNode: (name) => buses.node(name),
-    whenReady() {},
+    whenReady(job) {
+      if (state === "locked") queue.push(job);
+      else if (state !== "unavailable") job();
+    },
     dispose() {
+      for (const remove of removers.splice(0)) remove();
+      queue.length = 0;
       buses.dispose();
       void context?.close();
     },

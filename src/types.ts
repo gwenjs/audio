@@ -1,0 +1,70 @@
+import type { AssetRef } from "@gwenjs/schema";
+
+/** Context state seen by games. `unavailable` means no Web Audio (headless). */
+export type AudioState = "locked" | "running" | "suspended" | "unavailable";
+
+/** Position of a sound source in world units. */
+export interface SoundPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Structural subset of `AudioContext` the plugin uses. A fake implements it in tests. */
+export interface AudioContextLike {
+  readonly state: "running" | "suspended" | "closed";
+  readonly currentTime: number;
+  readonly destination: unknown;
+  readonly listener: unknown;
+  resume(): Promise<void>;
+  suspend(): Promise<void>;
+  close(): Promise<void>;
+  createGain(): unknown;
+  createBufferSource(): unknown;
+  createStereoPanner(): unknown;
+  createPanner(): unknown;
+}
+
+/** Options of {@link createAudioPlugin}. */
+export interface AudioOptions {
+  masterVolume?: number;
+  buses?: Record<string, { volume?: number; muted?: boolean }>;
+  pauseOnHidden?: boolean;
+  listenerViewport?: string;
+  /** Test and host seam. A function: not configurable from `gwen.config.ts`. */
+  context?: () => AudioContextLike;
+}
+
+/** Service provided under the key `audio`. */
+export interface AudioService {
+  readonly state: AudioState;
+  setVolume(bus: string, value: number): void;
+  setMuted(bus: string, muted: boolean): void;
+  getVolume(bus: string): number;
+}
+
+/** Declaration merged into `GwenProvides` by `augment.ts`. */
+export interface AudioProvides {
+  audio: AudioService;
+}
+
+/** Options of {@link useSound}. */
+export interface SoundOptions {
+  bus?: string;
+  volume?: number;
+  loop?: boolean;
+  spatial?: boolean;
+  position?: () => SoundPosition;
+  maxDistance?: number;
+}
+
+/** Handle returned by {@link useSound}. */
+export interface SoundHandle {
+  play(): void;
+  stop(): void;
+  setVolume(volume: number): void;
+  readonly playing: boolean;
+}
+
+/** A sound source: a ref served by the `assets` service, or a decoded buffer. */
+export type SoundSource = AssetRef<"audio"> | AudioBuffer;

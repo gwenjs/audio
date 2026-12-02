@@ -10,16 +10,23 @@ export interface SoundPosition {
   z: number;
 }
 
+/** Structural subset of `GainNode` the plugin uses. */
+export interface GainNodeLike {
+  readonly gain: { value: number };
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+}
+
 /** Structural subset of `AudioContext` the plugin uses. A fake implements it in tests. */
 export interface AudioContextLike {
-  readonly state: "running" | "suspended" | "closed";
+  readonly state: "running" | "suspended" | "closed" | "interrupted";
   readonly currentTime: number;
   readonly destination: unknown;
   readonly listener: unknown;
   resume(): Promise<void>;
   suspend(): Promise<void>;
   close(): Promise<void>;
-  createGain(): unknown;
+  createGain(): GainNodeLike;
   createBufferSource(): unknown;
   createStereoPanner(): unknown;
   createPanner(): unknown;

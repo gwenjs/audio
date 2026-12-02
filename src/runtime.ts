@@ -102,7 +102,6 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
       else if (state !== "unavailable") job();
     },
     dispose() {
-      for (const remove of removers.splice(0)) remove();
       queue.length = 0;
       buses.dispose();
       void context?.close();

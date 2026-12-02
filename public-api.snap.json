@@ -1,0 +1,28 @@
+{
+  ".": {
+    "values": [
+      "AudioErrorCodes",
+      "GwenAudioError",
+      "createAudioPlugin",
+      "useSound"
+    ],
+    "types": [
+      "AudioContextLike",
+      "AudioErrorCode",
+      "AudioOptions",
+      "AudioProvides",
+      "AudioService",
+      "AudioState",
+      "SoundHandle",
+      "SoundOptions",
+      "SoundPosition",
+      "SoundSource"
+    ]
+  },
+  "./module": {
+    "values": [
+      "default"
+    ],
+    "types": []
+  }
+}

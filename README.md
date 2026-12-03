@@ -18,7 +18,8 @@ gwen add @gwenjs/audio
 
 `createAudioPlugin`, `useSound`, `AudioErrorCodes`, `GwenAudioError`; types `AudioErrorCode`,
 `AudioContextLike`, `AudioOptions`, `AudioParamLike`, `AudioProvides`, `AudioService`,
-`AudioState`, `BufferSourceLike`, `GainNodeLike`, `SoundHandle`, `SoundOptions`, `SoundPosition`,
-`SoundSource`. The `./module` entry exports `default`.
+`AudioState`, `BufferSourceLike`, `GainNodeLike`, `ListenerLike`, `PannerLike`, `SoundHandle`,
+`SoundOptions`, `SoundPosition`, `SoundSource`, `StereoPannerLike`. The `./module` entry exports
+`default`.
 
 Headless runs report `state "unavailable"`.

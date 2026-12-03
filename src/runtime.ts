@@ -1,5 +1,7 @@
 import { createBuses } from "./buses.js";
 import type { Buses } from "./buses.js";
+import { createPose, writeListener } from "./spatial.js";
+import type { ListenerPose } from "./spatial.js";
 import type {
   AudioContextLike,
   AudioOptions,
@@ -19,6 +21,14 @@ export interface AudioRuntime {
   whenReady(job: () => void): void;
   /** Registers a `stop` that `dispose()` calls before the context closes. Returns its removal. */
   track(stop: () => void): () => void;
+  /** Spatial sources, updated by `render()` with the listener pose. */
+  readonly spatial: Set<(pose: ListenerPose) => void>;
+  /** The listener pose of the last `render()` or `refreshPose()`. */
+  readonly pose: ListenerPose;
+  /** Reads the listener camera now and returns the pose. */
+  refreshPose(): ListenerPose;
+  /** Writes the listener from its camera, then updates every spatial source. Run at each `engine:render`. */
+  render(): void;
   /** Stops every tracked sound, removes every DOM listener, disconnects every bus and closes the context. */
   dispose(): void;
 }
@@ -43,7 +53,10 @@ function resolveContext(options: Readonly<AudioOptions>): AudioContextLike | und
 }
 
 /** Opens the context (or none when headless) and builds the buses. Called from `setup()`. */
-export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
+export function createRuntime(
+  options: Readonly<AudioOptions>,
+  readPose: (into: ListenerPose) => ListenerPose,
+): AudioRuntime {
   const context = resolveContext(options);
   const buses = createBuses(context, options);
   let state: AudioState = "unavailable";
@@ -51,6 +64,8 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
   const queue: Array<() => void> = [];
   const removers: Array<() => void> = [];
   const stoppers = new Set<() => void>();
+  const spatial = new Set<(pose: ListenerPose) => void>();
+  const pose = createPose();
   let unlocking = false;
   let disposed = false;
 
@@ -112,10 +127,19 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
         stoppers.delete(stop);
       };
     },
+    spatial,
+    pose,
+    refreshPose: () => readPose(pose),
+    render() {
+      if (context === undefined || disposed) return;
+      writeListener(context.listener, readPose(pose));
+      for (const update of spatial) update(pose);
+    },
     dispose() {
       disposed = true;
       for (const stop of stoppers) stop();
       stoppers.clear();
+      spatial.clear();
       for (const remove of removers.splice(0)) remove();
       queue.length = 0;
       buses.dispose();

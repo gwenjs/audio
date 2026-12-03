@@ -75,7 +75,7 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       return scratch;
     };
   }
-  const where = (options.spatial ?? kind === "actor") ? position : undefined;
+  const where = kind === "actor" ? position : undefined;
   let volume = clamp01(options.volume ?? 1);
   let generation = 0;
   let queued = 0;

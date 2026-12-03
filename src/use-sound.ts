@@ -141,7 +141,7 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     for (const voice of voices) voice.stop();
   };
 
-  if (kind === "actor" || kind === "system") scope?.onCleanup(stop);
+  if (kind === "system") scope?.onCleanup(stop);
 
   return {
     play() {

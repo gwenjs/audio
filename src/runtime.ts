@@ -102,7 +102,6 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
     buses,
     busNode: (name) => buses.node(name),
     whenReady(job) {
-      if (disposed) return;
       if (state === "locked") queue.push(job);
       else if (state !== "unavailable") job();
     },

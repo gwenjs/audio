@@ -7,11 +7,16 @@ gwen add @gwenjs/audio
 ```
 
 ```ts
+import { defineActor, definePrefab } from "@gwenjs/core/actor";
+import { defineAsset } from "@gwenjs/assets";
 import { useSound } from "@gwenjs/audio";
 
+const shot = defineAsset("audio", new URL("./shot.ogg", import.meta.url));
+
 // In an actor: the sound pans from the actor and stops when it is despawned.
-const sound = useSound(shot, { bus: "sfx", maxDistance: 20 });
-sound.play();
+export const Turret = defineActor("turret", definePrefab([]), () => {
+  useSound(shot, { bus: "sfx", maxDistance: 20 }).play();
+});
 ```
 
 Docs, API and error codes: <https://gwenjs.github.io/audio/>.

@@ -111,7 +111,7 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       voice.attenuation = applySource(panner, where(), pose, maxDistance);
       gain.gain.value = volume * voice.attenuation;
     };
-    const untrack = runtime.track(() => end());
+    const untrack = (): void => {};
     const end = (): void => {
       if (!voices.delete(voice)) return;
       untrack();

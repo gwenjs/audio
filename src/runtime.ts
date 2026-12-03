@@ -49,7 +49,7 @@ export function bindRuntime(service: AudioService, runtime: AudioRuntime): void 
 
 function resolveContext(options: Readonly<AudioOptions>): AudioContextLike | undefined {
   if (options.context !== undefined) return options.context();
-  return typeof AudioContext === "function" ? new AudioContext() : undefined;
+  return new AudioContext();
 }
 
 /** Opens the context (or none when headless) and builds the buses. Called from `setup()`. */

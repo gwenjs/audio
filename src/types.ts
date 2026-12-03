@@ -27,6 +27,7 @@ export interface BufferSourceLike {
   buffer: AudioBuffer | null;
   loop: boolean;
   onended: ((event: Event) => void) | null;
+  readonly notInTheDom: number;
   connect(destination: unknown): unknown;
   disconnect(): void;
   start(when?: number): void;

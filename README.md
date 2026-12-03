@@ -17,7 +17,8 @@ gwen add @gwenjs/audio
 ## Surface
 
 `createAudioPlugin`, `useSound`, `AudioErrorCodes`, `GwenAudioError`; types `AudioErrorCode`,
-`AudioContextLike`, `AudioOptions`, `AudioProvides`, `AudioService`, `AudioState`, `SoundHandle`,
-`SoundOptions`, `SoundPosition`, `SoundSource`. The `./module` entry exports `default`.
+`AudioContextLike`, `AudioOptions`, `AudioParamLike`, `AudioProvides`, `AudioService`,
+`AudioState`, `BufferSourceLike`, `GainNodeLike`, `SoundHandle`, `SoundOptions`, `SoundPosition`,
+`SoundSource`. The `./module` entry exports `default`.
 
-The bodies are inert until the behaviour PRs land. Headless runs report `state "unavailable"`.
+Headless runs report `state "unavailable"`.

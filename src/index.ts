@@ -5,9 +5,12 @@ export type { AudioErrorCode } from "./errors.js";
 export type {
   AudioContextLike,
   AudioOptions,
+  AudioParamLike,
   AudioProvides,
   AudioService,
   AudioState,
+  BufferSourceLike,
+  GainNodeLike,
   SoundHandle,
   SoundOptions,
   SoundPosition,

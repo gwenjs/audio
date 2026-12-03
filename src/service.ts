@@ -1,5 +1,5 @@
 import type { GwenEngine } from "@gwenjs/core";
-import { AudioErrorCodes, GwenAudioError } from "./errors.js";
+import { AudioErrorCodes, reportWarning } from "./errors.js";
 import type { AudioRuntime } from "./runtime.js";
 import type { AudioService } from "./types.js";
 
@@ -7,16 +7,7 @@ import type { AudioService } from "./types.js";
 export function createAudioService(engine: GwenEngine, runtime: AudioRuntime): AudioService {
   const known = (bus: string, composable: string): boolean => {
     if (runtime.buses.has(bus)) return true;
-    const error = new GwenAudioError(AudioErrorCodes.BUS_UNKNOWN, `Bus "${bus}" is not declared.`, {
-      composable,
-    });
-    engine.errors.emit({
-      level: "warning",
-      code: error.code,
-      message: error.message,
-      source: "@gwenjs/audio",
-      error,
-    });
+    reportWarning(engine, AudioErrorCodes.BUS_UNKNOWN, `Bus "${bus}" is not declared.`, composable);
     return false;
   };
   return {

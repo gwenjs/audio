@@ -1,3 +1,4 @@
+import type { GwenEngine } from "@gwenjs/core";
 import { GwenError } from "@gwenjs/schema";
 
 /** Error codes of the audio plugin. Both are reported as `engine.errors` warnings, never thrown. */
@@ -28,4 +29,21 @@ export class GwenAudioError extends GwenError {
     });
     this.name = "GwenAudioError";
   }
+}
+
+/** Reports `code` on `engine.errors` at level `warning`. Never throws. */
+export function reportWarning(
+  engine: { errors: Pick<GwenEngine["errors"], "emit"> },
+  code: AudioErrorCode,
+  what: string,
+  composable: string,
+): void {
+  const error = new GwenAudioError(code, what, { composable });
+  engine.errors.emit({
+    level: "warning",
+    code: error.code,
+    message: error.message,
+    source: "@gwenjs/audio",
+    error,
+  });
 }

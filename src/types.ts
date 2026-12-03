@@ -10,11 +10,27 @@ export interface SoundPosition {
   z: number;
 }
 
+/** Structural subset of `AudioParam` the plugin writes. */
+export interface AudioParamLike {
+  value: number;
+}
+
 /** Structural subset of `GainNode` the plugin uses. */
 export interface GainNodeLike {
-  readonly gain: { value: number };
+  readonly gain: AudioParamLike;
   connect(destination: unknown): unknown;
   disconnect(): void;
+}
+
+/** Structural subset of `AudioBufferSourceNode` the plugin uses. */
+export interface BufferSourceLike {
+  buffer: AudioBuffer | null;
+  loop: boolean;
+  onended: ((event: Event) => void) | null;
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+  start(when?: number): void;
+  stop(when?: number): void;
 }
 
 /** Structural subset of `AudioContext` the plugin uses. A fake implements it in tests. */
@@ -27,7 +43,7 @@ export interface AudioContextLike {
   suspend(): Promise<void>;
   close(): Promise<void>;
   createGain(): GainNodeLike;
-  createBufferSource(): unknown;
+  createBufferSource(): BufferSourceLike;
   createStereoPanner(): unknown;
   createPanner(): unknown;
 }

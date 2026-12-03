@@ -63,7 +63,7 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     node.connect(gain);
     gain.connect(busNode);
     const voice: Voice = { stop: () => end(), gain };
-    const untrack = runtime.track(() => end());
+    const untrack = () => {};
     const end = (): void => {
       if (!voices.delete(voice)) return;
       untrack();

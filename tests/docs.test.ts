@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AudioErrorCodes, GwenAudioError } from "../src/index.js";
 import { isRecord, readJson, readText } from "./support/repo.js";
@@ -76,6 +77,16 @@ describe.each(PAGES)("docs ($lang)", (page) => {
     expect(text).toContain("gwen add @gwenjs/audio");
     expect(text).not.toMatch(/gwen add audio\b/);
     expect(text).toMatch(/defineActor\([\s\S]*useSound\(\w+/);
+  });
+});
+
+describe.each(["docs/index.md", "docs/fr/index.md"])("home page %s", (index) => {
+  it("links the getting-started, api and errors pages, and each link target exists", () => {
+    const text = readText(index);
+    for (const target of ["./guide/getting-started.md", "./api/index.md", "./api/errors.md"]) {
+      expect(text, target).toContain(`](${target})`);
+      readText(path.posix.join(path.posix.dirname(index), target));
+    }
   });
 });
 

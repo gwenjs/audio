@@ -69,7 +69,7 @@ describe("repository shape", () => {
     expect(new Set(stack.map((name) => dev[name])).size).toBe(1);
   });
 
-  it("gwen manifest declares a plugin that provides audio and requires three optional services", () => {
+  it("gwen manifest declares a plugin that provides audio and requires four optional services", () => {
     const gwen = readJson("package.json").gwen;
     expect(isRecord(gwen) ? gwen.type : undefined).toBe("plugin");
     expect(isRecord(gwen) ? gwen.provides : undefined).toEqual(["audio"]);
@@ -77,6 +77,7 @@ describe("repository shape", () => {
     expect(isRecord(requires) ? requires.optional : undefined).toEqual([
       "assets",
       "cameraManager",
+      "screenService",
       "viewportManager",
     ]);
   });

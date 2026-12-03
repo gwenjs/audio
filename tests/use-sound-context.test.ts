@@ -9,7 +9,8 @@ import type { SoundHandle, SoundOptions } from "../src/index.js";
 import { FakeBuffer, FakeContext, FakeGain } from "./support/fake-audio.js";
 import type { FakeSource } from "./support/fake-audio.js";
 import { flush, openAudio, openEngine, releaseEngines } from "./support/audio.js";
-import { openWorld, spawnEmitter } from "./support/world.js";
+import { orthographic } from "./support/spatial.js";
+import { frame, openWorld, spawnEmitter } from "./support/world.js";
 
 afterEach(releaseEngines);
 
@@ -110,6 +111,17 @@ describe("useSound contexts", () => {
     const handle = soundInEngine(engine, { spatial: true });
     handle.play();
     expect(context.sources.map((source) => source.starts)).toEqual([1]);
+    expect(context.stereoPanners).toHaveLength(0);
+    expect(context.panners).toHaveLength(0);
+  });
+
+  it("spatial outside an actor with a position callback is spatial", async () => {
+    const { engine, context } = await openWorld({ camera: orthographic(0) });
+    const handle = soundInEngine(engine, { spatial: true, position: () => ({ x: 1, y: 2, z: 3 }) });
+    handle.play();
+    expect(context.stereoPanners).toHaveLength(1);
+    await frame(engine);
+    expect(context.stereoPanners[0]?.pan.value).toBeCloseTo(1 / 400, 5);
   });
 
   it("handle.setVolume clamps to [0,1] and applies to the playing source", async () => {

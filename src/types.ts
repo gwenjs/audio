@@ -33,19 +33,55 @@ export interface BufferSourceLike {
   stop(when?: number): void;
 }
 
+/** Structural subset of `StereoPannerNode` the plugin uses (2D pan). */
+export interface StereoPannerLike {
+  readonly pan: AudioParamLike;
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+}
+
+/** Structural subset of `PannerNode` the plugin uses (3D). */
+export interface PannerLike {
+  distanceModel: "linear" | "inverse" | "exponential";
+  refDistance: number;
+  maxDistance: number;
+  rolloffFactor: number;
+  readonly positionX: AudioParamLike;
+  readonly positionY: AudioParamLike;
+  readonly positionZ: AudioParamLike;
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+}
+
+/**
+ * Structural subset of `AudioListener` the plugin writes. Browsers without the `AudioParam`
+ * form (older Safari) are not supported: the plugin does not fall back to `setPosition`.
+ */
+export interface ListenerLike {
+  readonly positionX: AudioParamLike;
+  readonly positionY: AudioParamLike;
+  readonly positionZ: AudioParamLike;
+  readonly forwardX: AudioParamLike;
+  readonly forwardY: AudioParamLike;
+  readonly forwardZ: AudioParamLike;
+  readonly upX: AudioParamLike;
+  readonly upY: AudioParamLike;
+  readonly upZ: AudioParamLike;
+}
+
 /** Structural subset of `AudioContext` the plugin uses. A fake implements it in tests. */
 export interface AudioContextLike {
   readonly state: "running" | "suspended" | "closed" | "interrupted";
   readonly currentTime: number;
   readonly destination: unknown;
-  readonly listener: unknown;
+  readonly listener: ListenerLike;
   resume(): Promise<void>;
   suspend(): Promise<void>;
   close(): Promise<void>;
   createGain(): GainNodeLike;
   createBufferSource(): BufferSourceLike;
-  createStereoPanner(): unknown;
-  createPanner(): unknown;
+  createStereoPanner(): StereoPannerLike;
+  createPanner(): PannerLike;
 }
 
 /** Options of {@link createAudioPlugin}. */

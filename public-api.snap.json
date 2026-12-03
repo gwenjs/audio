@@ -16,10 +16,13 @@
       "AudioState",
       "BufferSourceLike",
       "GainNodeLike",
+      "ListenerLike",
+      "PannerLike",
       "SoundHandle",
       "SoundOptions",
       "SoundPosition",
-      "SoundSource"
+      "SoundSource",
+      "StereoPannerLike"
     ]
   },
   "./module": {

@@ -11,8 +11,11 @@ export type {
   AudioState,
   BufferSourceLike,
   GainNodeLike,
+  ListenerLike,
+  PannerLike,
   SoundHandle,
   SoundOptions,
   SoundPosition,
   SoundSource,
+  StereoPannerLike,
 } from "./types.js";

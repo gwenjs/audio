@@ -9,7 +9,7 @@ export default defineGwenModule<Omit<AudioOptions, "context">>({
       export: "createAudioPlugin",
       name: "@gwenjs/audio",
       provides: ["audio"],
-      requires: { optional: ["assets", "cameraManager", "viewportManager"] },
+      requires: { optional: ["assets", "cameraManager", "screenService", "viewportManager"] },
       options,
     });
     kit.addAutoImports([{ name: "useSound", from: "@gwenjs/audio" }]);

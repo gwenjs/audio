@@ -66,6 +66,7 @@ export function createRuntime(
   const stoppers = new Set<() => void>();
   const spatial = new Set<(pose: ListenerPose) => void>();
   const pose = createPose();
+  let rendered = false;
   let unlocking = false;
   let disposed = false;
 
@@ -131,7 +132,8 @@ export function createRuntime(
     pose,
     refreshPose: () => readPose(pose),
     render() {
-      if (context === undefined || disposed) return;
+      if (context === undefined || disposed || rendered) return;
+      rendered = true;
       writeListener(context.listener, readPose(pose));
       for (const update of spatial) update(pose);
     },

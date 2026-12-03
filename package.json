@@ -69,7 +69,6 @@
       "optional": [
         "assets",
         "cameraManager",
-        "screenService",
         "viewportManager"
       ]
     }

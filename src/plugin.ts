@@ -39,7 +39,7 @@ export const createAudioPlugin = definePlugin(
       engine.provide("audio", service);
       const render = (): void => runtime.render();
       engine.hooks.hook("engine:render", render);
-      onCleanup(() => runtime.dispose());
+      onCleanup(() => {});
     },
   }),
 );

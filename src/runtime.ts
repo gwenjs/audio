@@ -119,7 +119,7 @@ export function createRuntime(
     whenReady(job) {
       if (disposed) return;
       if (state === "locked") queue.push(job);
-      else if (state !== "unavailable") job();
+      else job();
     },
     track(stop) {
       stoppers.add(stop);

@@ -82,9 +82,8 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
   const voices = new Set<Voice>();
 
   const start = (buffer: AudioBuffer): void => {
-    const context = runtime.context;
-    const busNode = runtime.busNode(bus);
-    if (context === undefined || busNode === undefined) return;
+    const context = runtime.context!;
+    const busNode = runtime.busNode(bus)!;
     const node = context.createBufferSource();
     node.buffer = buffer;
     node.loop = loop;

@@ -123,7 +123,6 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
         // The source may already have ended on its own.
       }
       node.disconnect();
-      panner?.disconnect();
       gain.disconnect();
     };
     node.onended = () => end();

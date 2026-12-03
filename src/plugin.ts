@@ -30,7 +30,7 @@ export const createAudioPlugin = definePlugin(
       const host = useEngine("createAudioPlugin");
       const cameras = optionalService(host, "cameraManager");
       const screens = optionalService(host, "screenService");
-      const viewport = options.listenerViewport ?? DEFAULTS.listenerViewport ?? "main";
+      const viewport = "main";
       const runtime = createRuntime(options, (into) =>
         readPose(into, cameras.current, screens.current, viewport),
       );
@@ -38,7 +38,7 @@ export const createAudioPlugin = definePlugin(
       bindRuntime(service, runtime);
       engine.provide("audio", service);
       const render = (): void => runtime.render();
-      engine.hooks.hook("engine:render", render);
+      host.hooks.hook("engine:render", render);
       onCleanup(() => runtime.dispose());
     },
   }),

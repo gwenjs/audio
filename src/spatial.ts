@@ -56,7 +56,7 @@ export function readPose(
   viewportId: string,
 ): ListenerPose {
   const camera: CameraState | undefined = cameras?.get(viewportId);
-  if (camera === undefined || !camera.active) return originPose(into);
+  if (camera === undefined) return originPose(into);
   const { position, rotation } = camera.worldTransform;
   if (camera.projection.type === "orthographic") {
     originPose(into);
@@ -64,7 +64,7 @@ export function readPose(
     into.y = position.y;
     into.z = position.z;
     const pixels = screens?.getOrCreateInfo(viewportId).pixels.width ?? 0;
-    const half = pixels / camera.projection.zoom / 2;
+    const half = pixels / 2;
     into.halfWidth = Number.isFinite(half) && half > 0 ? half : 0;
     return into;
   }
@@ -79,7 +79,7 @@ export function readPose(
   into.y = position.y;
   into.z = position.z;
   into.halfWidth = 0;
-  into.forwardX = -sy * cx;
+  into.forwardX = sy * cx;
   into.forwardY = sx;
   into.forwardZ = -cy * cx;
   into.upX = -cy * sz + sy * sx * cz;
@@ -106,13 +106,13 @@ export function configurePanner(panner: PannerLike, maxDistance: number | undefi
   panner.distanceModel = "linear";
   panner.refDistance = 1;
   panner.maxDistance = maxDistance ?? 10000;
-  panner.rolloffFactor = maxDistance === undefined ? 0 : 1;
+  panner.rolloffFactor = 1;
 }
 
 /** Linear gain from `1` at the listener to `0` at `maxDistance` and beyond. */
 export function attenuation(distance: number, maxDistance: number | undefined): number {
   if (maxDistance === undefined) return 1;
-  return Math.max(0, 1 - distance / maxDistance);
+  return 1 - distance / maxDistance;
 }
 
 /** 2D stereo pan of a source `dx` world units right of the listener. 0 when the scale is unknown. */

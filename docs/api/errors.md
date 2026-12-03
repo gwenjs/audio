@@ -1,6 +1,6 @@
 # Errors
 
-Every error of `@gwenjs/audio` is a `GwenAudioError`. Its `code` starts with `AUDIO:`. Both codes are reported on `engine.errors` at level `warning`: the call that caused one returns normally and nothing is thrown.
+The two `AUDIO:` codes are `GwenAudioError`s. Other errors come from the core, such as `CORE:PLUGIN_OPTIONS_INVALID` and `GwenContextError`. Both `AUDIO:` codes are reported on `engine.errors` at level `warning`: the call that caused one returns normally and nothing is thrown.
 
 ## Codes
 

@@ -23,7 +23,7 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** An `AssetRef` is told from an `AudioBuffer` by its fields: `AudioBuffer` is not a Node global. */
 function isAssetRef(source: SoundSource): source is AssetRef<"audio"> {
-  return typeof source === "object" && "kind" in source && "key" in source && "url" in source;
+  return !(source instanceof AudioBuffer);
 }
 
 /** One started source and the nodes it owns. */

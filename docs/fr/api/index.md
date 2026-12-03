@@ -1,3 +1,142 @@
 # API
 
-Squelette.
+`@gwenjs/audio` joue des sons par des bus sur un contexte Web Audio par moteur. Il panote les sons en 2D et les positionne en 3D depuis la caméra de l'auditeur.
+
+```ts
+import { createAudioPlugin, useSound } from "@gwenjs/audio";
+```
+
+`./module` exporte `default`, la déclaration de module. Ses options se règlent sous la clé `audio` de `gwen.config.ts` : il installe le plugin et importe `useSound` automatiquement.
+
+## createAudioPlugin
+
+```ts
+createAudioPlugin(options?: AudioOptions): GwenPlugin
+```
+
+Fournit le service `audio`. Il lit quatre services s'ils sont installés : `assets`, `cameraManager`, `screenService` et `viewportManager`. Aucun n'est requis. Une option du mauvais type rejette `engine.use` avec `CORE:PLUGIN_OPTIONS_INVALID`. Arrêter le moteur, ou `unuse`, arrête tous les sons et ferme le contexte.
+
+## AudioOptions
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `masterVolume` | `1` | Volume du bus `master`, de 0 à 1. |
+| `buses` | `{}` | Bus nommés, chacun `{ volume?, muted? }`. Chaque bus alimente `master`. `master` n'est pas un nom valide ici. |
+| `pauseOnHidden` | `true` | Suspend le contexte quand l'onglet est caché, et le reprend quand il est visible. |
+| `listenerViewport` | `"main"` | Le viewport dont la caméra est l'auditeur. |
+| `context` | aucun | Une fonction qui renvoie le contexte. Une prise pour les tests ou l'hôte : une fonction ne peut pas venir de `gwen.config.ts`. |
+
+## AudioService
+
+`engine.inject("audio")` renvoie le service.
+
+| Membre | Comportement |
+|---|---|
+| `state` | Un `AudioState`. |
+| `setVolume(bus, value)` | Règle le volume d'un bus, borné à 0..1. |
+| `setMuted(bus, muted)` | Coupe ou rétablit un bus. |
+| `getVolume(bus)` | Le volume d'un bus. |
+
+Un bus non déclaré signale `AUDIO:BUS_UNKNOWN` et ne change rien. `getVolume` renvoie `1`.
+
+## AudioProvides
+
+`{ audio: AudioService }`, fusionné dans `GwenProvides` : `engine.inject("audio")` est typé.
+
+## AudioState
+
+`"locked" | "running" | "suspended" | "unavailable"`. Un navigateur démarre le contexte en `"locked"` jusqu'au premier `pointerdown`, `keydown` ou `touchend`. Un son joué avant attend, puis démarre dans l'ordre. Un onglet caché suspend un contexte actif quand `pauseOnHidden` est réglé.
+
+## useSound
+
+```ts
+useSound(source: SoundSource, options?: SoundOptions): SoundHandle
+```
+
+Valide dans un acteur, dans un système, et dans `onEnter` et `onExit`. Dans la factory d'une scène, il lève `GwenContextError` `CORE:OUTSIDE_ENGINE_CONTEXT`. Si le plugin audio n'est pas installé, il renvoie un handle qui ne fait rien.
+
+- **Acteur :** le son panote en 2D depuis le transform de l'acteur. Il s'arrête quand l'acteur est despawné.
+- **Système :** le son n'est pas spatial, sauf si vous réglez `spatial: true` et donnez `position`. Il s'arrête quand le système est retiré.
+- **Ailleurs :** il joue jusqu'à `stop()` ou jusqu'à l'arrêt du plugin.
+
+## SoundOptions
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `bus` | `"master"` | Le bus sur lequel jouer. |
+| `volume` | `1` | De 0 à 1. |
+| `loop` | `false` | Un son en boucle qui joue déjà ou attend ignore `play()`. |
+| `spatial` | `true` dans un acteur, sinon `false` | Panoter ou positionner le son. |
+| `position` | le transform de l'acteur | Une fonction qui renvoie `{ x, y, z }` en unités monde. |
+| `maxDistance` | aucun | En 2D, le gain décroît linéairement de 1 à l'auditeur jusqu'à 0 à cette distance. En 3D, c'est la limite du `PannerNode`. |
+
+Avec une caméra 2D (orthographique), le pan va de -1 à 1 sur la demi-largeur du viewport. Il reste à 0 sans `screenService`. Avec une caméra 3D (perspective), un panner positionne le son. Sans caméra active, l'auditeur est à l'origine. L'auditeur est relu à chaque `engine:render`.
+
+## SoundPosition
+
+`{ x: number; y: number; z: number }`, en unités monde. Ce que renvoie l'option `position`.
+
+## SoundHandle
+
+| Membre | Comportement |
+|---|---|
+| `play()` | Démarre une nouvelle source. Ne fait rien, et ne lève rien, en headless. |
+| `stop()` | Arrête toutes les sources de ce handle. |
+| `setVolume(volume)` | Règle le volume de ce handle, borné à 0..1. |
+| `playing` | `true` tant qu'une source joue. |
+
+Un `bus` inconnu ou un `AssetRef` non chargé signale un avertissement et ne joue rien. Voir les [erreurs](./errors.md).
+
+## SoundSource
+
+`AssetRef<"audio"> | AudioBuffer`. Une ref est lue par le service `assets` quand `play()` s'exécute : enregistrez-la d'abord avec `useAsset(ref)` dans la factory de la scène. Un buffer n'a besoin d'aucun service.
+
+## Headless
+
+Sans `AudioContext` (Node, tests), `state` vaut `"unavailable"`. Les bus gardent leur volume, `play()` ne démarre rien et rien n'est levé. Pour lancer en headless une scène qui utilise des refs audio, donnez au plugin assets un loader factice : voir la [recette audio headless](https://gwenjs.github.io/assets/api/#headless-audio).
+
+Les navigateurs dont `AudioListener` n'a pas de champs `AudioParam` (Safari ancien) ne sont pas pris en charge.
+
+## AudioErrorCodes
+
+`{ BUS_UNKNOWN: "AUDIO:BUS_UNKNOWN", ASSET_NOT_LOADED: "AUDIO:ASSET_NOT_LOADED" }`. Les deux sont signalés sur `engine.errors` au niveau `warning`. Aucun n'est levé.
+
+## AudioErrorCode
+
+L'union des valeurs de `AudioErrorCodes`.
+
+## GwenAudioError
+
+L'erreur derrière un avertissement. Elle étend `GwenError` : elle a `code`, `composable`, `cause` et `docsUrl`. Le `docsUrl` pointe vers les [erreurs](./errors.md).
+
+## Types Web Audio
+
+Le plugin ne lit et n'écrit que ces sous-ensembles structurels des classes Web Audio. Un faux qui implémente `AudioContextLike` peut remplacer le contexte, par l'option `context`.
+
+### AudioContextLike
+
+`state`, `currentTime`, `destination`, `listener`, `resume`, `suspend`, `close`, et les quatre fabriques `createGain`, `createBufferSource`, `createStereoPanner`, `createPanner`.
+
+### AudioParamLike
+
+`{ value: number }`.
+
+### BufferSourceLike
+
+`buffer`, `loop`, `onended`, `connect`, `disconnect`, `start`, `stop`.
+
+### GainNodeLike
+
+`gain`, `connect`, `disconnect`.
+
+### ListenerLike
+
+Les neuf champs `AudioParam` d'`AudioListener` : position, avant et haut, chacun en X, Y et Z.
+
+### PannerLike
+
+`distanceModel`, `refDistance`, `maxDistance`, `rolloffFactor`, `positionX`, `positionY`, `positionZ`, `connect`, `disconnect`.
+
+### StereoPannerLike
+
+`pan`, `connect`, `disconnect`.

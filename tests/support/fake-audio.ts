@@ -1,5 +1,9 @@
 import type { AudioContextLike, GainNodeLike } from "../../src/types.js";
 
+export class FakeParam {
+  value = 0;
+}
+
 export class FakeBuffer implements AudioBuffer {
   readonly duration = 1;
   readonly length = 44100;
@@ -39,6 +43,51 @@ export class FakeSource {
   }
 }
 
+export class FakeStereoPanner {
+  readonly pan = new FakeParam();
+  disconnects = 0;
+  readonly connections: unknown[] = [];
+  connect(destination: unknown): unknown {
+    this.connections.push(destination);
+    return destination;
+  }
+  disconnect(): void {
+    this.disconnects += 1;
+  }
+}
+
+/** A `PannerNode` at the W3C defaults: it attenuates until the plugin overrides them. */
+export class FakePanner {
+  distanceModel: "linear" | "inverse" | "exponential" = "inverse";
+  refDistance = 1;
+  maxDistance = 10000;
+  rolloffFactor = 1;
+  readonly positionX = new FakeParam();
+  readonly positionY = new FakeParam();
+  readonly positionZ = new FakeParam();
+  disconnects = 0;
+  readonly connections: unknown[] = [];
+  connect(destination: unknown): unknown {
+    this.connections.push(destination);
+    return destination;
+  }
+  disconnect(): void {
+    this.disconnects += 1;
+  }
+}
+
+export class FakeListener {
+  readonly positionX = new FakeParam();
+  readonly positionY = new FakeParam();
+  readonly positionZ = new FakeParam();
+  readonly forwardX = new FakeParam();
+  readonly forwardY = new FakeParam();
+  readonly forwardZ = new FakeParam();
+  readonly upX = new FakeParam();
+  readonly upY = new FakeParam();
+  readonly upZ = new FakeParam();
+}
+
 export class FakeGain implements GainNodeLike {
   readonly gain = { value: 1 };
   readonly connections: unknown[] = [];
@@ -59,9 +108,11 @@ export class FakeContext implements AudioContextLike {
   state: "running" | "suspended" | "closed" | "interrupted";
   readonly currentTime = 0;
   readonly destination = { kind: "destination" };
-  readonly listener = { kind: "listener" };
+  readonly listener = new FakeListener();
   readonly gains: FakeGain[] = [];
   readonly sources: FakeSource[] = [];
+  readonly stereoPanners: FakeStereoPanner[] = [];
+  readonly panners: FakePanner[] = [];
   resumeCalls = 0;
   suspendCalls = 0;
   closeCalls = 0;
@@ -107,10 +158,14 @@ export class FakeContext implements AudioContextLike {
     this.sources.push(source);
     return source;
   }
-  createStereoPanner(): unknown {
-    return {};
+  createStereoPanner(): FakeStereoPanner {
+    const panner = new FakeStereoPanner();
+    this.stereoPanners.push(panner);
+    return panner;
   }
-  createPanner(): unknown {
-    return {};
+  createPanner(): FakePanner {
+    const panner = new FakePanner();
+    this.panners.push(panner);
+    return panner;
   }
 }

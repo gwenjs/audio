@@ -39,7 +39,7 @@ describe("module", () => {
       src: "@gwenjs/audio",
       export: "createAudioPlugin",
       provides: ["audio"],
-      requires: { optional: ["assets", "cameraManager", "viewportManager"] },
+      requires: { optional: ["assets", "cameraManager", "screenService", "viewportManager"] },
     });
     expect(plugins[0]).not.toHaveProperty("setup");
   });

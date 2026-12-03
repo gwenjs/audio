@@ -1,5 +1,44 @@
 import type { AudioContextLike, GainNodeLike } from "../../src/types.js";
 
+export class FakeBuffer implements AudioBuffer {
+  readonly duration = 1;
+  readonly length = 44100;
+  readonly numberOfChannels = 1;
+  readonly sampleRate = 44100;
+  copyFromChannel(): void {}
+  copyToChannel(): void {}
+  getChannelData(): Float32Array<ArrayBuffer> {
+    return new Float32Array(1);
+  }
+}
+
+/** Records one `AudioBufferSourceNode`. `end()` plays the part of the platform firing `ended`. */
+export class FakeSource {
+  buffer: AudioBuffer | null = null;
+  loop = false;
+  onended: ((event: Event) => void) | null = null;
+  starts = 0;
+  stops = 0;
+  disconnects = 0;
+  readonly connections: unknown[] = [];
+  connect(destination: unknown): unknown {
+    this.connections.push(destination);
+    return destination;
+  }
+  disconnect(): void {
+    this.disconnects += 1;
+  }
+  start(): void {
+    this.starts += 1;
+  }
+  stop(): void {
+    this.stops += 1;
+  }
+  end(): void {
+    this.onended?.(new Event("ended"));
+  }
+}
+
 export class FakeGain implements GainNodeLike {
   readonly gain = { value: 1 };
   readonly connections: unknown[] = [];
@@ -22,6 +61,7 @@ export class FakeContext implements AudioContextLike {
   readonly destination = { kind: "destination" };
   readonly listener = { kind: "listener" };
   readonly gains: FakeGain[] = [];
+  readonly sources: FakeSource[] = [];
   resumeCalls = 0;
   suspendCalls = 0;
   closeCalls = 0;
@@ -62,8 +102,10 @@ export class FakeContext implements AudioContextLike {
     this.gains.push(gain);
     return gain;
   }
-  createBufferSource(): unknown {
-    return {};
+  createBufferSource(): FakeSource {
+    const source = new FakeSource();
+    this.sources.push(source);
+    return source;
   }
   createStereoPanner(): unknown {
     return {};

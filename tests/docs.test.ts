@@ -50,11 +50,10 @@ describe.each(PAGES)("docs ($lang)", (page) => {
 
   it("api page names every plugin option, sound option and service member", () => {
     const text = readText(page.api);
-    const names = [
-      ...["masterVolume", "buses", "pauseOnHidden", "listenerViewport", "context"],
-      ...["bus", "volume", "loop", "spatial", "position", "maxDistance"],
-      ...["state", "setVolume", "setMuted", "getVolume", "playing"],
-    ];
+    const pluginOptions = ["masterVolume", "buses", "pauseOnHidden", "listenerViewport", "context"];
+    const soundOptions = ["bus", "volume", "loop", "spatial", "position", "maxDistance"];
+    const members = ["state", "setVolume", "setMuted", "getVolume", "playing"];
+    const names = pluginOptions.concat(soundOptions, members);
     // A table row that starts with the name: `setVolume(bus, value)` is the row of `setVolume`.
     for (const name of names) expect(text, name).toMatch(new RegExp(`^\\| \`${name}\\b`, "m"));
   });

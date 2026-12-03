@@ -104,7 +104,8 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       let buffer: AudioBuffer;
       if (isAssetRef(source)) {
         const provider = assets.current;
-        if (provider === undefined || !provider.has(source)) {
+        if (provider === undefined) return;
+        if (!provider.has(source)) {
           reportWarning(
             engine,
             AudioErrorCodes.ASSET_NOT_LOADED,

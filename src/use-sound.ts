@@ -108,9 +108,11 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     const voice: Voice = { stop: () => end(), gain, attenuation: 1 };
     const update = (pose: ListenerPose): void => {
       if (panner === undefined || where === undefined) return;
-      voice.attenuation = applySource(panner, where(), pose, maxDistance);
+      voice.attenuation = applySource(panner, fixedAt, pose, maxDistance);
       gain.gain.value = volume * voice.attenuation;
     };
+    const first = where === undefined ? undefined : where();
+    const fixedAt = { x: first?.x ?? 0, y: first?.y ?? 0, z: first?.z ?? 0 };
     const untrack = runtime.track(() => end());
     const end = (): void => {
       if (!voices.delete(voice)) return;

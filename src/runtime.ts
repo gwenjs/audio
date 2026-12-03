@@ -15,9 +15,11 @@ export interface AudioRuntime {
   readonly buses: Buses;
   /** Gain node of a bus, or `undefined` when headless or the bus is unknown. */
   busNode(name: string): GainNodeLike | undefined;
-  /** Runs `job` now when the context runs, after the first unlock when it is locked, never when unavailable. */
+  /** Runs `job` now when the context runs, after the first unlock when it is locked, never when unavailable or disposed. */
   whenReady(job: () => void): void;
-  /** Removes every DOM listener, disconnects every bus and closes the context. */
+  /** Registers a `stop` that `dispose()` calls before the context closes. Returns its removal. */
+  track(stop: () => void): () => void;
+  /** Stops every tracked sound, removes every DOM listener, disconnects every bus and closes the context. */
   dispose(): void;
 }
 
@@ -48,7 +50,9 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
   if (context !== undefined) state = context.state === "running" ? "running" : "locked";
   const queue: Array<() => void> = [];
   const removers: Array<() => void> = [];
+  const stoppers = new Set<() => void>();
   let unlocking = false;
+  let disposed = false;
 
   const listen = (types: readonly string[], handler: () => void): (() => void) => {
     if (typeof document === "undefined") return () => {};
@@ -98,10 +102,20 @@ export function createRuntime(options: Readonly<AudioOptions>): AudioRuntime {
     buses,
     busNode: (name) => buses.node(name),
     whenReady(job) {
+      if (disposed) return;
       if (state === "locked") queue.push(job);
       else if (state !== "unavailable") job();
     },
+    track(stop) {
+      stoppers.add(stop);
+      return () => {
+        stoppers.delete(stop);
+      };
+    },
     dispose() {
+      disposed = true;
+      for (const stop of stoppers) stop();
+      stoppers.clear();
       for (const remove of removers.splice(0)) remove();
       queue.length = 0;
       buses.dispose();

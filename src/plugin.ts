@@ -38,7 +38,7 @@ export const createAudioPlugin = definePlugin(
       bindRuntime(service, runtime);
       engine.provide("audio", service);
       const render = (): void => runtime.render();
-      engine.hooks.hook("engine:render", render);
+      void render;
       onCleanup(() => runtime.dispose());
     },
   }),

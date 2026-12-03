@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { isRecord, readJson, readText, root, section } from "./support/repo.js";
@@ -80,6 +80,18 @@ describe("repository shape", () => {
       "screenService",
       "viewportManager",
     ]);
+  });
+
+  it("the test:wasm script does not pass with no tests, and at least one tests/*.wasm.test.ts exists", () => {
+    const scripts = readJson("package.json").scripts;
+    const script = isRecord(scripts) ? scripts["test:wasm"] : undefined;
+    expect(typeof script, "the test:wasm script").toBe("string");
+    expect(script).toContain("--config vitest.wasm.config.ts");
+    expect(script).not.toContain("--passWithNoTests");
+    const wasmFiles = readdirSync(path.join(root, "tests")).filter((file) =>
+      file.endsWith(".wasm.test.ts"),
+    );
+    expect(wasmFiles.length, "tests/*.wasm.test.ts files").toBeGreaterThan(0);
   });
 
   it("LICENSE, README.md and oxlint.json exist", () => {

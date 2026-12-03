@@ -138,7 +138,6 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
   const stop = (): void => {
     generation += 1;
     queued = 0;
-    for (const voice of voices) voice.stop();
   };
 
   if (kind === "actor" || kind === "system") scope?.onCleanup(stop);

@@ -1,0 +1,129 @@
+import type { AssetRef } from "@gwenjs/schema";
+
+/** Context state seen by games. `unavailable` means no Web Audio (headless). */
+export type AudioState = "locked" | "running" | "suspended" | "unavailable";
+
+/** Position of a sound source in world units. */
+export interface SoundPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Structural subset of `AudioParam` the plugin writes. */
+export interface AudioParamLike {
+  value: number;
+}
+
+/** Structural subset of `GainNode` the plugin uses. */
+export interface GainNodeLike {
+  readonly gain: AudioParamLike;
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+}
+
+/** Structural subset of `AudioBufferSourceNode` the plugin uses. */
+export interface BufferSourceLike {
+  buffer: AudioBuffer | null;
+  loop: boolean;
+  onended: ((event: Event) => void) | null;
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+  start(when?: number): void;
+  stop(when?: number): void;
+}
+
+/** Structural subset of `StereoPannerNode` the plugin uses (2D pan). */
+export interface StereoPannerLike {
+  readonly pan: AudioParamLike;
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+}
+
+/** Structural subset of `PannerNode` the plugin uses (3D). */
+export interface PannerLike {
+  distanceModel: "linear" | "inverse" | "exponential";
+  refDistance: number;
+  maxDistance: number;
+  rolloffFactor: number;
+  readonly positionX: AudioParamLike;
+  readonly positionY: AudioParamLike;
+  readonly positionZ: AudioParamLike;
+  connect(destination: unknown): unknown;
+  disconnect(): void;
+}
+
+/**
+ * Structural subset of `AudioListener` the plugin writes. Browsers without the `AudioParam`
+ * form (older Safari) are not supported: the plugin does not fall back to `setPosition`.
+ */
+export interface ListenerLike {
+  readonly positionX: AudioParamLike;
+  readonly positionY: AudioParamLike;
+  readonly positionZ: AudioParamLike;
+  readonly forwardX: AudioParamLike;
+  readonly forwardY: AudioParamLike;
+  readonly forwardZ: AudioParamLike;
+  readonly upX: AudioParamLike;
+  readonly upY: AudioParamLike;
+  readonly upZ: AudioParamLike;
+}
+
+/** Structural subset of `AudioContext` the plugin uses. A fake implements it in tests. */
+export interface AudioContextLike {
+  readonly state: "running" | "suspended" | "closed" | "interrupted";
+  readonly currentTime: number;
+  readonly destination: unknown;
+  readonly listener: ListenerLike;
+  resume(): Promise<void>;
+  suspend(): Promise<void>;
+  close(): Promise<void>;
+  createGain(): GainNodeLike;
+  createBufferSource(): BufferSourceLike;
+  createStereoPanner(): StereoPannerLike;
+  createPanner(): PannerLike;
+}
+
+/** Options of {@link createAudioPlugin}. */
+export interface AudioOptions {
+  masterVolume?: number;
+  buses?: Record<string, { volume?: number; muted?: boolean }>;
+  pauseOnHidden?: boolean;
+  listenerViewport?: string;
+  /** Test and host seam. A function: not configurable from `gwen.config.ts`. */
+  context?: () => AudioContextLike;
+}
+
+/** Service provided under the key `audio`. */
+export interface AudioService {
+  readonly state: AudioState;
+  setVolume(bus: string, value: number): void;
+  setMuted(bus: string, muted: boolean): void;
+  getVolume(bus: string): number;
+}
+
+/** Declaration merged into `GwenProvides` by `augment.ts`. */
+export interface AudioProvides {
+  audio: AudioService;
+}
+
+/** Options of {@link useSound}. */
+export interface SoundOptions {
+  bus?: string;
+  volume?: number;
+  loop?: boolean;
+  spatial?: boolean;
+  position?: () => SoundPosition;
+  maxDistance?: number;
+}
+
+/** Handle returned by {@link useSound}. */
+export interface SoundHandle {
+  play(): void;
+  stop(): void;
+  setVolume(volume: number): void;
+  readonly playing: boolean;
+}
+
+/** A sound source: a ref served by the `assets` service, or a decoded buffer. */
+export type SoundSource = AssetRef<"audio"> | AudioBuffer;

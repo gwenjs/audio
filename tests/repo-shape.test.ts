@@ -151,6 +151,22 @@ describe("repository shape", () => {
     expect(offenders).toEqual([]);
   });
 
+  // Reads dist: `pnpm build` runs first, as for the conformance and public API tests.
+  it("the built declarations import the core by its package name, not a #gwen id or a path", () => {
+    const declarations = readdirSync(path.join(root, "dist")).filter((file) =>
+      file.endsWith(".d.ts"),
+    );
+    expect(declarations.length, "dist/*.d.ts files").toBeGreaterThan(0);
+    const specifiers = declarations.flatMap((file) =>
+      [...readText(`dist/${file}`).matchAll(/\bfrom\s+["']([^"']+)["']/g)]
+        .map((match) => match[1] ?? "")
+        .filter((specifier) => specifier.startsWith("#gwen/") || specifier.includes("@gwenjs/core"))
+        .map((specifier) => `${file}: ${specifier}`),
+    );
+    expect(specifiers).toContain("service.d.ts: @gwenjs/core");
+    expect(specifiers.filter((entry) => !/: @gwenjs\/core(\/[a-z]+)?$/.test(entry))).toEqual([]);
+  });
+
   it("the editor types of the #gwen entries come from @gwenjs/vite/virtual", () => {
     for (const file of ["tsconfig.json", "tsconfig.test.json"]) {
       const options = readJson(file).compilerOptions;

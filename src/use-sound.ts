@@ -1,5 +1,5 @@
-import { useEngine } from "@gwenjs/core";
-import { useEntityId } from "@gwenjs/core/actor";
+import { useEngine } from "#gwen/core";
+import { useEntityId } from "#gwen/actor";
 import { getCurrentScope, GwenContextError, GwenContextErrorCodes } from "@gwenjs/kit";
 import { optionalService } from "@gwenjs/kit/plugin";
 import type { AssetRef, TransformSample2D } from "@gwenjs/schema";

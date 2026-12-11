@@ -1,4 +1,4 @@
-import type { GwenEngine } from "@gwenjs/core";
+import type { GwenEngine } from "#gwen/core";
 import { GwenError } from "@gwenjs/schema";
 
 /** Error codes of the audio plugin. Both are reported as `engine.errors` warnings, never thrown. */

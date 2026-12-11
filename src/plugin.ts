@@ -1,4 +1,4 @@
-import { onCleanup, useEngine } from "@gwenjs/core";
+import { onCleanup, useEngine } from "#gwen/core";
 import { definePlugin, optionalService } from "@gwenjs/kit/plugin";
 import "./augment.js";
 import { validateAudioOptions } from "./options.js";

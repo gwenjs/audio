@@ -1,5 +1,5 @@
-import type { GwenEngine } from "@gwenjs/core";
-import { defineActor, definePrefab, useActor, useTransform } from "@gwenjs/core/actor";
+import type { GwenEngine } from "#gwen/core";
+import { defineActor, definePrefab, useActor, useTransform } from "#gwen/actor";
 import type { CameraState } from "@gwenjs/schema";
 import { useSound } from "../../src/index.js";
 import type { AudioOptions, SoundHandle, SoundOptions, SoundSource } from "../../src/index.js";

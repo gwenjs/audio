@@ -1,4 +1,4 @@
-import { defineActor, definePrefab, useActor, useTransform } from "@gwenjs/core/actor";
+import { defineActor, definePrefab, useActor, useTransform } from "#gwen/actor";
 import { afterEach, describe, expect, it } from "vitest";
 import { useSound } from "../src/index.js";
 import type { SoundHandle } from "../src/index.js";

@@ -46,10 +46,11 @@
     "@gwenjs/schema": "^0.1.1"
   },
   "devDependencies": {
-    "@gwenjs/core": "1.0.0-integration.20261202161107.g52cf782",
-    "@gwenjs/kit": "1.0.0-integration.20261202161107.g52cf782",
-    "@gwenjs/plugin-conformance": "1.0.0-integration.20261202161107.g52cf782",
-    "@gwenjs/schema": "1.0.0-integration.20261202161107.g52cf782",
+    "@gwenjs/core": "1.0.0-integration.20261211071243.gb31ce80",
+    "@gwenjs/kit": "1.0.0-integration.20261211071243.gb31ce80",
+    "@gwenjs/plugin-conformance": "1.0.0-integration.20261211071243.gb31ce80",
+    "@gwenjs/schema": "1.0.0-integration.20261211071243.gb31ce80",
+    "@gwenjs/vite": "1.0.0-integration.20261211071243.gb31ce80",
     "@types/node": "^25.6.0",
     "happy-dom": "^18.0.0",
     "oxfmt": "^0.36.0",

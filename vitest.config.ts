@@ -1,3 +1,4 @@
+import { engineEntryAliases } from "@gwenjs/vite";
 import { defineConfig } from "vitest/config";
 
 const shared = {
@@ -8,17 +9,23 @@ const shared = {
 };
 
 export default defineConfig({
+  resolve: { alias: engineEntryAliases() },
   test: {
     projects: [
       {
+        extends: true,
         define: { __GWEN_DEV__: "true" },
         test: {
           name: "dev",
           ...shared,
-          typecheck: { enabled: true, include: ["tests/types/**/*.test-d.ts"], tsconfig: "tsconfig.test.json" },
+          typecheck: {
+            enabled: true,
+            include: ["tests/types/**/*.test-d.ts"],
+            tsconfig: "tsconfig.test.json",
+          },
         },
       },
-      { define: { __GWEN_DEV__: "false" }, test: { name: "prod", ...shared } },
+      { extends: true, define: { __GWEN_DEV__: "false" }, test: { name: "prod", ...shared } },
     ],
   },
 });

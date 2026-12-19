@@ -29,6 +29,9 @@ const SIM_HOLD = typeof __GWEN_SIM_HOLD__ !== "undefined" ? __GWEN_SIM_HOLD__ : 
 /** Module flag of `audioTimeScale`, declared in `module.ts`: no define means on. */
 declare const __GWEN_AUDIO_TIMESCALE__: boolean | undefined;
 const TIMESCALE = typeof __GWEN_AUDIO_TIMESCALE__ !== "undefined" ? __GWEN_AUDIO_TIMESCALE__ : true;
+/** Module flag of `audioSpatial`, declared in `module.ts`: no define means on. Off: no sound pans. */
+declare const __GWEN_AUDIO_SPATIAL__: boolean | undefined;
+const SPATIAL = typeof __GWEN_AUDIO_SPATIAL__ !== "undefined" ? __GWEN_AUDIO_SPATIAL__ : true;
 
 /**
  * True for a scene scope and for every scope a scene owns. `onEnter` runs in an entry scope of type
@@ -77,7 +80,8 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
   const loop = options.loop ?? false;
   const maxDistance = options.maxDistance;
   let position = options.position;
-  if (position === undefined && kind === "actor" && (options.spatial ?? true)) {
+  const actor = kind === "actor";
+  if (SPATIAL && position === undefined && actor && (options.spatial ?? runtime.actorSpatial)) {
     // `useTransform()` registers the entity again and would reset a position the factory just set.
     const reader = engine.inject("transform:2d");
     const ref = reader.track(useEntityId());
@@ -92,7 +96,9 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       return scratch;
     };
   }
-  const where = (options.spatial ?? kind === "actor") ? position : undefined;
+  // Spatial off: `spatial` and `position` are ignored, the sound plays through its gain.
+  const where =
+    SPATIAL && (options.spatial ?? (actor && runtime.actorSpatial)) ? position : undefined;
   let volume = clamp01(options.volume ?? 1);
   let generation = 0;
   let queued = 0;
@@ -134,7 +140,7 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     const gain = context.createGain();
     gain.gain.value = volume;
     let panner: StereoPannerLike | PannerLike | undefined;
-    if (where !== undefined) {
+    if (SPATIAL && where !== undefined) {
       if (runtime.refreshPose().mode === "3d") {
         const created = context.createPanner();
         configurePanner(created, maxDistance);
@@ -177,7 +183,7 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     };
     node.onended = () => end();
     voices.add(voice);
-    if (panner !== undefined) {
+    if (SPATIAL && panner !== undefined) {
       runtime.spatial.add(update);
       update(runtime.pose);
     }

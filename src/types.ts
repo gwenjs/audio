@@ -101,6 +101,11 @@ export interface AudioOptions {
   /** Default of `followTimeScale` for every sound. A bus and a sound override it. Default `false`. */
   followTimeScale?: boolean;
   pauseOnHidden?: boolean;
+  /**
+   * Default of `spatial` for a sound played in an actor. Default `true`. `false`: the build leaves the
+   * spatial code out (module flag `audioSpatial`) unless a call passes `spatial: true` or `position`.
+   */
+  spatial?: boolean;
   listenerViewport?: string;
   /** Test and host seam. A function: not configurable from `gwen.config.ts`. */
   context?: () => AudioContextLike;

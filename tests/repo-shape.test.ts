@@ -113,6 +113,31 @@ describe("repository shape", () => {
     expect(ci).toContain("gwenjs/gwen/.github/workflows/plugin-conformance.yml@");
   });
 
+  it("the module flag __GWEN_AUDIO_SPATIAL__ has no shared flags file: each runtime file that reads it types it and reads it with the typeof fallback", () => {
+    const flag = "__GWEN_AUDIO_SPATIAL__";
+    const readers = sources(path.join(root, "src"))
+      .filter((full) => readText(path.relative(root, full)).includes(`typeof ${flag}`))
+      .map((full) => path.relative(root, full).split(path.sep).join("/"));
+    const forms = readers.map((file) => {
+      const text = readText(file);
+      return (
+        text.includes(`declare const ${flag}: boolean | undefined;`) &&
+        text.includes(`typeof ${flag} !== "undefined" ? ${flag} : true`)
+      );
+    });
+    expect({
+      declared: readText("src/module.ts").includes(`flag: "${flag}"`),
+      readers,
+      forms,
+      flagsFile: existsSync(path.join(root, "src/flags.ts")),
+    }).toEqual({
+      declared: true,
+      readers: ["src/plugin.ts", "src/runtime.ts", "src/use-sound.ts"],
+      forms: [true, true, true],
+      flagsFile: false,
+    });
+  });
+
   it("the vitest configs define __GWEN_DEV__", () => {
     for (const file of ["vitest.config.ts", "vitest.wasm.config.ts"]) {
       expect(readText(file), file).toContain("__GWEN_DEV__");

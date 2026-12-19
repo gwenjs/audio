@@ -120,4 +120,14 @@ describe("options.validate", () => {
       ],
     });
   });
+
+  it('spatial "yes" rejects use() naming the path', async () => {
+    const engine = await openEngine();
+    await expect(
+      engine.use(createAudioPlugin(fromJson('{"spatial":"yes"}'))),
+    ).rejects.toMatchObject({
+      code: "CORE:PLUGIN_OPTIONS_INVALID",
+      issues: [{ path: "spatial", expected: "a boolean", received: "string yes" }],
+    });
+  });
 });

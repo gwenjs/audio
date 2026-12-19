@@ -60,6 +60,13 @@ Valid in an actor, in a system, in a scene factory, and in `onEnter` and `onExit
 - **Actor:** the sound pans in 2D from the actor transform. It stops when the actor is despawned.
 - **System:** the sound is not spatial unless you set `spatial: true` and give `position`. It stops when the system is unused.
 - **Scene:** a sound made in the scene factory or in `onEnter` stops when the scene is left. While a `keepAlive` scene sleeps, the sounds of its factory freeze (playback rate 0, gain 0) and resume on the same node at the wake. A sound made in `onEnter` stops when the scene sleeps.
+
+  An actor spawned in `onEnter` belongs to the scene, not to the entry: it sleeps and wakes with a `keepAlive` scene, and so does its sound. `onEnter` runs again at each wake with `fresh: false`. Spawn a music actor only on the first entry, or each wake adds one more loop:
+
+  ```ts
+  const music = useActor(Music);
+  onEnter((_params, info) => { if (info?.fresh) music.spawn(); });
+  ```
 - **Anywhere else:** it plays until `stop()` or until the plugin is torn down.
 
 ## SoundOptions

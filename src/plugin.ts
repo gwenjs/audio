@@ -2,10 +2,14 @@ import { onCleanup, useEngine } from "#gwen/core";
 import { definePlugin, optionalService } from "@gwenjs/kit/plugin";
 import "./augment.js";
 import { validateAudioOptions } from "./options.js";
+import { createPolicy } from "./policy.js";
 import { bindRuntime, createRuntime } from "./runtime.js";
 import { createAudioService } from "./service.js";
 import { readPose } from "./spatial.js";
 import type { AudioOptions } from "./types.js";
+
+/** Build feature `simulationHold`: no define means on. */
+const SIM_HOLD = typeof __GWEN_SIM_HOLD__ !== "undefined" ? __GWEN_SIM_HOLD__ : true;
 
 const DEFAULTS: AudioOptions = {
   masterVolume: 1,
@@ -34,6 +38,7 @@ export const createAudioPlugin = definePlugin(
       const runtime = createRuntime(options, (into) =>
         readPose(into, cameras.current, screens.current, viewport),
       );
+      if (SIM_HOLD) runtime.policy = createPolicy(options, engine);
       const service = createAudioService(host, runtime);
       bindRuntime(service, runtime);
       engine.provide("audio", service);

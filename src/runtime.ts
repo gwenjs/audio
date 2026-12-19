@@ -1,5 +1,6 @@
 import { createBuses } from "./buses.js";
 import type { Buses } from "./buses.js";
+import type { AudioPolicy } from "./policy.js";
 import { createPose, writeListener } from "./spatial.js";
 import type { ListenerPose } from "./spatial.js";
 import type {
@@ -21,6 +22,8 @@ export interface AudioRuntime {
   whenReady(job: () => void): void;
   /** Registers a `stop` that `dispose()` calls before the context closes. Returns its removal. */
   track(stop: () => void): () => void;
+  /** The pause policy. Set by `setup()` when the build feature `simulationHold` is on. */
+  policy?: AudioPolicy;
   /** Spatial sources, updated by `render()` with the listener pose. */
   readonly spatial: Set<(pose: ListenerPose) => void>;
   /** The listener pose of the last `render()` or `refreshPose()`. */

@@ -21,7 +21,7 @@ Provides the `audio` service. It reads four services if they are installed: `ass
 | Option | Default | Meaning |
 |---|---|---|
 | `masterVolume` | `1` | Volume of the `master` bus, from 0 to 1. |
-| `buses` | `{}` | Named buses, each `{ volume?, muted? }`. Every bus feeds `master`. `master` is not a valid name here. |
+| `buses` | `{}` | Named buses, each `{ volume?, muted?, ignorePause? }`. Every bus feeds `master`. `master` is not a valid name here. `ignorePause` defaults to `true` for the buses named exactly `music` and `ui`, else `false`. |
 | `pauseOnHidden` | `true` | Suspends the context when the tab is hidden, and resumes it when it is visible. |
 | `listenerViewport` | `"main"` | The viewport whose camera is the listener. |
 | `context` | none | A function that returns the context. A test or host seam: a function cannot come from `gwen.config.ts`. |
@@ -70,6 +70,7 @@ Valid in an actor, in a system, in a scene factory, and in `onEnter` and `onExit
 | `spatial` | `true` in an actor, else `false` | Pan or position the sound. |
 | `position` | the actor transform | A function that returns `{ x, y, z }` in world units. |
 | `maxDistance` | none | In 2D, the gain falls linearly from 1 at the listener to 0 at this distance. In 3D it is the `PannerNode` limit. |
+| `ignorePause` | the bus setting; `true` in a modal overlay scene | `false`: the sound freezes on `engine:pause` (pause menu, hidden tab, `holdSimulation`) and resumes on the same node at `engine:resume`. `true`: it keeps playing. |
 
 With a 2D (orthographic) camera, the pan goes from -1 to 1 across half the viewport width. It stays 0 without a `screenService`. With a 3D (perspective) camera, a panner positions the sound. With no active camera the listener is at the origin. The listener is read at each `engine:render`.
 

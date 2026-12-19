@@ -21,6 +21,8 @@ export class FakeSource {
   buffer: AudioBuffer | null = null;
   loop = false;
   onended: ((event: Event) => void) | null = null;
+  /** 0 freezes the playhead, 1 is normal speed. */
+  readonly playbackRate = { value: 1 };
   starts = 0;
   stops = 0;
   disconnects = 0;

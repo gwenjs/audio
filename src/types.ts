@@ -27,6 +27,8 @@ export interface BufferSourceLike {
   buffer: AudioBuffer | null;
   loop: boolean;
   onended: ((event: Event) => void) | null;
+  /** 0 freezes the playhead, 1 is normal speed. */
+  readonly playbackRate: AudioParamLike;
   connect(destination: unknown): unknown;
   disconnect(): void;
   start(when?: number): void;

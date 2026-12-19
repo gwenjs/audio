@@ -89,7 +89,11 @@ export interface AudioContextLike {
 /** Options of {@link createAudioPlugin}. */
 export interface AudioOptions {
   masterVolume?: number;
-  buses?: Record<string, { volume?: number; muted?: boolean }>;
+  /**
+   * `ignorePause`: the sounds of the bus play while the simulation is held (pause menu, hidden
+   * tab). Default `true` for the buses named exactly `music` and `ui`, else `false`.
+   */
+  buses?: Record<string, { volume?: number; muted?: boolean; ignorePause?: boolean }>;
   pauseOnHidden?: boolean;
   listenerViewport?: string;
   /** Test and host seam. A function: not configurable from `gwen.config.ts`. */
@@ -117,6 +121,12 @@ export interface SoundOptions {
   spatial?: boolean;
   position?: () => SoundPosition;
   maxDistance?: number;
+  /**
+   * `true`: plays while the simulation is held (`engine:pause`). `false`: freezes and resumes at the
+   * same position. Default: the bus setting, or `true` when the owner runs on the real clock (a
+   * modal overlay scene and what it owns).
+   */
+  ignorePause?: boolean;
 }
 
 /** Handle returned by {@link useSound}. */

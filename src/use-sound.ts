@@ -24,6 +24,8 @@ const INERT: SoundHandle = { play() {}, stop() {}, setVolume() {}, playing: fals
 const SCENES = typeof __GWEN_SCENES__ !== "undefined" ? __GWEN_SCENES__ : true;
 /** Build feature `sceneKeepAlive`: no define means on. */
 const KEEPALIVE = typeof __GWEN_SCENE_KEEPALIVE__ !== "undefined" ? __GWEN_SCENE_KEEPALIVE__ : true;
+/** Build feature `simulationHold`: no define means on. */
+const SIM_HOLD = typeof __GWEN_SIM_HOLD__ !== "undefined" ? __GWEN_SIM_HOLD__ : true;
 
 /**
  * True for a scene scope and for every scope a scene owns. `onEnter` runs in an entry scope of type
@@ -91,10 +93,20 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
   const voices = new Set<Voice>();
   /** True while the `keepAlive` scene that owns the sound sleeps: its voices are frozen. */
   let asleep = false;
+  const policy = SIM_HOLD ? runtime.policy : undefined;
+  /** True: the voices play while the simulation is held. A scope on the real clock plays under it. */
+  let ignorePause = true;
+  if (SIM_HOLD && policy !== undefined) {
+    ignorePause = options.ignorePause ?? (scope?.realTime === true || policy.ignorePause(bus));
+  }
+  /** The scene sleeps, or the simulation is held and the sound does not ignore it. */
+  const frozen = (): boolean =>
+    asleep || (SIM_HOLD && !ignorePause && policy?.time.simulationPaused === true);
   /** Frozen: playback rate 0 and gain 0. Else rate 1 and `volume × attenuation`. */
   const hear = (voice: Voice): void => {
-    voice.gain.gain.value = asleep ? 0 : volume * voice.attenuation;
-    voice.rate.value = asleep ? 0 : 1;
+    const held = frozen();
+    voice.gain.gain.value = held ? 0 : volume * voice.attenuation;
+    voice.rate.value = held ? 0 : 1;
   };
 
   const start = (buffer: AudioBuffer): void => {
@@ -125,12 +137,15 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     const update = (pose: ListenerPose): void => {
       if (panner === undefined || where === undefined) return;
       voice.attenuation = applySource(panner, where(), pose, maxDistance);
-      gain.gain.value = asleep ? 0 : volume * voice.attenuation;
+      gain.gain.value = frozen() ? 0 : volume * voice.attenuation;
     };
     const untrack = runtime.track(() => end());
+    // Run at `engine:pause` and `engine:resume`.
+    const apply = (): void => hear(voice);
     const end = (): void => {
       if (!voices.delete(voice)) return;
       untrack();
+      if (SIM_HOLD) policy?.voices.delete(apply);
       runtime.spatial.delete(update);
       node.onended = null;
       try {
@@ -148,8 +163,9 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       runtime.spatial.add(update);
       update(runtime.pose);
     }
-    // A sound played while its scene sleeps starts frozen and plays at the wake.
-    if (asleep) hear(voice);
+    if (SIM_HOLD) policy?.voices.add(apply);
+    // A sound played while its scene sleeps or the simulation is held starts frozen.
+    if (frozen()) hear(voice);
     node.start();
   };
 

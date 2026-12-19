@@ -2,6 +2,8 @@ import type { GwenConfigIssue } from "@gwenjs/schema";
 import type { AudioOptions } from "./types.js";
 
 const OWNER = "@gwenjs/audio";
+/** Build feature `simulationHold`: no define means on. */
+const SIM_HOLD = typeof __GWEN_SIM_HOLD__ !== "undefined" ? __GWEN_SIM_HOLD__ : true;
 
 function describe(value: unknown): string {
   if (value === null) return "null";
@@ -39,6 +41,10 @@ function validateBuses(buses: unknown): GwenConfigIssue[] {
     const muted: unknown = Reflect.get(bus, "muted");
     if (muted !== undefined && typeof muted !== "boolean") {
       issues.push(issue(`buses.${name}.muted`, "a boolean", muted));
+    }
+    const ignorePause = SIM_HOLD && "ignorePause" in bus ? bus.ignorePause : undefined;
+    if (ignorePause !== undefined && typeof ignorePause !== "boolean") {
+      issues.push(issue(`buses.${name}.ignorePause`, "a boolean", ignorePause));
     }
   }
   return issues;

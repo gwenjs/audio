@@ -1,6 +1,6 @@
 import { useEngine } from "#gwen/core";
 import { useEntityId } from "#gwen/actor";
-import { getCurrentScope } from "@gwenjs/kit";
+import { featureDisabled, getCurrentScope } from "@gwenjs/kit";
 import { optionalService } from "@gwenjs/kit/plugin";
 import type { AssetRef, IGwenScope, TransformSample2D } from "@gwenjs/schema";
 import { AudioErrorCodes, reportWarning } from "./errors.js";
@@ -26,6 +26,9 @@ const SCENES = typeof __GWEN_SCENES__ !== "undefined" ? __GWEN_SCENES__ : true;
 const KEEPALIVE = typeof __GWEN_SCENE_KEEPALIVE__ !== "undefined" ? __GWEN_SCENE_KEEPALIVE__ : true;
 /** Build feature `simulationHold`: no define means on. */
 const SIM_HOLD = typeof __GWEN_SIM_HOLD__ !== "undefined" ? __GWEN_SIM_HOLD__ : true;
+/** Module flag of `audioTimeScale`, declared in `module.ts`: no define means on. */
+declare const __GWEN_AUDIO_TIMESCALE__: boolean | undefined;
+const TIMESCALE = typeof __GWEN_AUDIO_TIMESCALE__ !== "undefined" ? __GWEN_AUDIO_TIMESCALE__ : true;
 
 /**
  * True for a scene scope and for every scope a scene owns. `onEnter` runs in an entry scope of type
@@ -60,6 +63,9 @@ interface Voice {
  */
 export function useSound(source: SoundSource, options: SoundOptions = {}): SoundHandle {
   const engine = useEngine("useSound");
+  if (__GWEN_DEV__ && !TIMESCALE && options.followTimeScale !== undefined) {
+    throw featureDisabled("AUDIO", "audioTimeScale", "useSound({ followTimeScale })");
+  }
   const scope = getCurrentScope();
   const kind = scope?.meta.type;
   const service = engine.tryInject("audio");
@@ -99,14 +105,23 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
   if (SIM_HOLD && policy !== undefined) {
     ignorePause = options.ignorePause ?? (scope?.realTime === true || policy.ignorePause(bus));
   }
+  const timeScale = TIMESCALE ? runtime.timeScale : undefined;
+  /** True: the playback rate follows `timeScale`. A scope on the real clock follows only when asked. */
+  let follow = false;
+  if (TIMESCALE && timeScale !== undefined) {
+    follow = options.followTimeScale ?? (scope?.realTime !== true && timeScale.follows(bus));
+  }
   /** The scene sleeps, or the simulation is held and the sound does not ignore it. */
   const frozen = (): boolean =>
     asleep || (SIM_HOLD && !ignorePause && policy?.time.simulationPaused === true);
-  /** Frozen: playback rate 0 and gain 0. Else rate 1 and `volume × attenuation`. */
+  /** Frozen: playback rate 0 and gain 0. Else `volume × attenuation` and rate 1, or the scale. */
   const hear = (voice: Voice): void => {
     const held = frozen();
     voice.gain.gain.value = held ? 0 : volume * voice.attenuation;
-    voice.rate.value = held ? 0 : 1;
+    let rate = 1;
+    if (TIMESCALE && follow && timeScale !== undefined)
+      rate = Math.max(0, timeScale.time.timeScale);
+    voice.rate.value = held ? 0 : rate;
   };
 
   const start = (buffer: AudioBuffer): void => {
@@ -140,11 +155,14 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       gain.gain.value = frozen() ? 0 : volume * voice.attenuation;
     };
     const untrack = runtime.track(() => end());
-    // Run at `engine:pause` and `engine:resume`.
+    // Run at `engine:pause`, `engine:resume` and `engine:timescale`.
     const apply = (): void => hear(voice);
+    let unfollow: (() => void) | undefined;
+    if (TIMESCALE && follow) unfollow = timeScale?.add(apply);
     const end = (): void => {
       if (!voices.delete(voice)) return;
       untrack();
+      if (TIMESCALE) unfollow?.();
       if (SIM_HOLD) policy?.voices.delete(apply);
       runtime.spatial.delete(update);
       node.onended = null;
@@ -164,8 +182,9 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       update(runtime.pose);
     }
     if (SIM_HOLD) policy?.voices.add(apply);
-    // A sound played while its scene sleeps or the simulation is held starts frozen.
-    if (frozen()) hear(voice);
+    // A sound played while its scene sleeps or the simulation is held starts frozen. One played in
+    // slow motion starts at the scale.
+    if (frozen() || (TIMESCALE && follow)) hear(voice);
     node.start();
   };
 

@@ -24,6 +24,7 @@ Fournit le service `audio`. Il lit quatre services s'ils sont installés : `asse
 | `buses` | `{}` | Bus nommés, chacun `{ volume?, muted?, ignorePause?, followTimeScale? }`. Chaque bus alimente `master`. `master` n'est pas un nom valide ici. `ignorePause` vaut `true` par défaut pour les bus nommés exactement `music` et `ui`, sinon `false`. |
 | `followTimeScale` | `false` | Valeur par défaut de `followTimeScale` pour chaque son. Le réglage du bus et celui du son l'emportent. |
 | `pauseOnHidden` | `true` | Suspend le contexte quand l'onglet est caché, et le reprend quand il est visible. |
+| `spatial` | `true` | Valeur par défaut de `spatial` pour un son joué dans un acteur. `false` retire aussi le code spatial (panner, listener, écouteur `engine:render`) du build, sauf si un appel `useSound` passe `spatial: true` ou `position`. |
 | `listenerViewport` | `"main"` | Le viewport dont la caméra est l'auditeur. |
 | `context` | aucun | Une fonction qui renvoie le contexte. Une prise pour les tests ou l'hôte : une fonction ne peut pas venir de `gwen.config.ts`. |
 
@@ -68,7 +69,7 @@ Valide dans un acteur, dans un système, dans la factory d'une scène, et dans `
 | `bus` | `"master"` | Le bus sur lequel jouer. |
 | `volume` | `1` | De 0 à 1. |
 | `loop` | `false` | Un son en boucle qui joue déjà ou attend ignore `play()`. |
-| `spatial` | `true` dans un acteur, sinon `false` | Panoter ou positionner le son. |
+| `spatial` | le `spatial` du plugin dans un acteur (`true`), sinon `false` | Panoter ou positionner le son. Demande la fonctionnalité de build `audioSpatial` : active avec la valeur par défaut du module `spatial: true`, ou quand un appel passe `spatial: true` ou `position`. `features: { audioSpatial: false }` la retire ; un tel appel fait alors échouer le build avec `VITE:FEATURE_OFF`, son fichier et sa ligne. Désactivée, `spatial` et `position` sont ignorés. |
 | `position` | le transform de l'acteur | Une fonction qui renvoie `{ x, y, z }` en unités monde. |
 | `maxDistance` | aucun | En 2D, le gain décroît linéairement de 1 à l'auditeur jusqu'à 0 à cette distance. En 3D, c'est la limite du `PannerNode`. |
 | `ignorePause` | le réglage du bus ; `true` dans une scène overlay modale | `false` : le son se fige sur `engine:pause` (menu pause, onglet caché, `holdSimulation`) et reprend sur le même nœud à `engine:resume`. `true` : il continue de jouer. |

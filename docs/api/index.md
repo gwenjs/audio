@@ -24,7 +24,7 @@ Provides the `audio` service. It reads four services if they are installed: `ass
 | `buses` | `{}` | Named buses, each `{ volume?, muted?, ignorePause?, followTimeScale? }`. Every bus feeds `master`. `master` is not a valid name here. `ignorePause` defaults to `true` for the buses named exactly `music` and `ui`, else `false`. |
 | `followTimeScale` | `false` | Default of `followTimeScale` for every sound. A bus setting and a sound setting win. |
 | `pauseOnHidden` | `true` | Suspends the context when the tab is hidden, and resumes it when it is visible. |
-| `spatial` | `true` | Default of `spatial` for a sound played in an actor. `false` also leaves the spatial code (panner, listener, `engine:render` listener) out of the build, unless a `useSound` call passes `spatial: true` or `position`. |
+| `spatial` | `true` | Default of `spatial` for a sound played in an actor. `false` also leaves the spatial code (panner, listener, `engine:render` listener) out of the build; a `useSound` call that passes `spatial: true` or `position` then fails the build with `VITE:FEATURE_OFF`. |
 | `listenerViewport` | `"main"` | The viewport whose camera is the listener. |
 | `context` | none | A function that returns the context. A test or host seam: a function cannot come from `gwen.config.ts`. |
 
@@ -76,7 +76,7 @@ Valid in an actor, in a system, in a scene factory, and in `onEnter` and `onExit
 | `bus` | `"master"` | The bus to play on. |
 | `volume` | `1` | From 0 to 1. |
 | `loop` | `false` | A looping sound that already plays or waits ignores `play()`. |
-| `spatial` | the plugin `spatial` in an actor (`true`), else `false` | Pan or position the sound. Needs the build feature `audioSpatial`: on with the module default `spatial: true`, or when a call passes `spatial: true` or `position`. `features: { audioSpatial: false }` leaves it out; such a call then fails the build with `VITE:FEATURE_OFF` and its file and line. Off, `spatial` and `position` are ignored. |
+| `spatial` | the plugin `spatial` in an actor (`true`), else `false` | Pan or position the sound. Needs the build feature `audioSpatial`: on when the game binds `useSound` under the module default `spatial: true`; off when it never binds it. `audio: { spatial: false }` leaves it out; a call that passes `spatial: true` or `position` then fails the build with `VITE:FEATURE_OFF`, its file and line. `features: { audioSpatial: false }` fails the same way for any `useSound` binding, unless `audio: { spatial: false }` is set too. Off, `spatial` and `position` are ignored. |
 | `position` | the actor transform | A function that returns `{ x, y, z }` in world units. |
 | `maxDistance` | none | In 2D, the gain falls linearly from 1 at the listener to 0 at this distance. In 3D it is the `PannerNode` limit. |
 | `ignorePause` | the bus setting; `true` in a modal overlay scene | `false`: the sound freezes on `engine:pause` (pause menu, hidden tab, `holdSimulation`) and resumes on the same node at `engine:resume`. `true`: it keeps playing. |

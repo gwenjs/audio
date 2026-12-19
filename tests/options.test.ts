@@ -40,6 +40,25 @@ describe("options.validate", () => {
     });
   });
 
+  it('buses.music.ignorePause "yes" rejects use() with CORE:PLUGIN_OPTIONS_INVALID naming the path', async () => {
+    const engine = await openEngine();
+    const plugin = createAudioPlugin(fromJson('{"buses":{"music":{"ignorePause":"yes"}}}'));
+    let thrown: unknown;
+    try {
+      await engine.use(plugin);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({
+      code: "CORE:PLUGIN_OPTIONS_INVALID",
+      issues: [{ path: "buses.music.ignorePause", expected: "a boolean", received: "string yes" }],
+    });
+    expect(thrown instanceof Error ? thrown.message : "").toContain(
+      '"buses.music.ignorePause" expected a boolean',
+    );
+    expect(engine.tryInject("audio")).toBeUndefined();
+  });
+
   it("every bad option is listed, in field order", () => {
     const plugin = createAudioPlugin(
       fromJson(

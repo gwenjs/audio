@@ -19,3 +19,6 @@ Thumbs.db
 npm-debug.log*
 docs/.vitepress/dist
 docs/.vitepress/cache
+
+# Fixture games of tests/time-scale-build.test.ts
+/.games-*/

@@ -3,6 +3,7 @@ import type { Buses } from "./buses.js";
 import type { AudioPolicy } from "./policy.js";
 import { createPose, writeListener } from "./spatial.js";
 import type { ListenerPose } from "./spatial.js";
+import type { TimeScalePolicy } from "./time-scale.js";
 import type {
   AudioContextLike,
   AudioOptions,
@@ -24,6 +25,8 @@ export interface AudioRuntime {
   track(stop: () => void): () => void;
   /** The pause policy. Set by `setup()` when the build feature `simulationHold` is on. */
   policy?: AudioPolicy;
+  /** The `followTimeScale` policy. Set by `setup()` when the build feature `audioTimeScale` is on. */
+  timeScale?: TimeScalePolicy;
   /** Spatial sources, updated by `render()` with the listener pose. */
   readonly spatial: Set<(pose: ListenerPose) => void>;
   /** The listener pose of the last `render()` or `refreshPose()`. */

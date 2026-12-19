@@ -6,10 +6,14 @@ import { createPolicy } from "./policy.js";
 import { bindRuntime, createRuntime } from "./runtime.js";
 import { createAudioService } from "./service.js";
 import { readPose } from "./spatial.js";
+import { createTimeScale } from "./time-scale.js";
 import type { AudioOptions } from "./types.js";
 
 /** Build feature `simulationHold`: no define means on. */
 const SIM_HOLD = typeof __GWEN_SIM_HOLD__ !== "undefined" ? __GWEN_SIM_HOLD__ : true;
+/** Module flag of `audioTimeScale`, declared in `module.ts`: no define means on. */
+declare const __GWEN_AUDIO_TIMESCALE__: boolean | undefined;
+const TIMESCALE = typeof __GWEN_AUDIO_TIMESCALE__ !== "undefined" ? __GWEN_AUDIO_TIMESCALE__ : true;
 
 const DEFAULTS: AudioOptions = {
   masterVolume: 1,
@@ -39,6 +43,7 @@ export const createAudioPlugin = definePlugin(
         readPose(into, cameras.current, screens.current, viewport),
       );
       if (SIM_HOLD) runtime.policy = createPolicy(options, engine);
+      if (TIMESCALE) runtime.timeScale = createTimeScale(options, engine);
       const service = createAudioService(host, runtime);
       bindRuntime(service, runtime);
       engine.provide("audio", service);

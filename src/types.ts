@@ -92,8 +92,14 @@ export interface AudioOptions {
   /**
    * `ignorePause`: the sounds of the bus play while the simulation is held (pause menu, hidden
    * tab). Default `true` for the buses named exactly `music` and `ui`, else `false`.
+   * `followTimeScale`: the default of the option of the same name for the sounds of the bus.
    */
-  buses?: Record<string, { volume?: number; muted?: boolean; ignorePause?: boolean }>;
+  buses?: Record<
+    string,
+    { volume?: number; muted?: boolean; ignorePause?: boolean; followTimeScale?: boolean }
+  >;
+  /** Default of `followTimeScale` for every sound. A bus and a sound override it. Default `false`. */
+  followTimeScale?: boolean;
   pauseOnHidden?: boolean;
   listenerViewport?: string;
   /** Test and host seam. A function: not configurable from `gwen.config.ts`. */
@@ -127,6 +133,12 @@ export interface SoundOptions {
    * modal overlay scene and what it owns).
    */
   ignorePause?: boolean;
+  /**
+   * `true`: the playback rate follows `engine.time.timeScale` (slow motion). Default: the bus setting,
+   * else the plugin setting, else `false`; `false` when the owner runs on the real clock. Needs the
+   * build feature `audioTimeScale`, which a use turns on.
+   */
+  followTimeScale?: boolean;
 }
 
 /** Handle returned by {@link useSound}. */

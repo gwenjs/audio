@@ -1,13 +1,14 @@
 import { useEngine } from "#gwen/core";
 import { useEntityId } from "#gwen/actor";
-import { getCurrentScope, GwenContextError, GwenContextErrorCodes } from "@gwenjs/kit";
+import { getCurrentScope } from "@gwenjs/kit";
 import { optionalService } from "@gwenjs/kit/plugin";
-import type { AssetRef, TransformSample2D } from "@gwenjs/schema";
+import type { AssetRef, IGwenScope, TransformSample2D } from "@gwenjs/schema";
 import { AudioErrorCodes, reportWarning } from "./errors.js";
 import { runtimeOf } from "./runtime.js";
 import { applySource, configurePanner } from "./spatial.js";
 import type { ListenerPose } from "./spatial.js";
 import type {
+  AudioParamLike,
   GainNodeLike,
   PannerLike,
   SoundHandle,
@@ -18,6 +19,19 @@ import type {
 } from "./types.js";
 
 const INERT: SoundHandle = { play() {}, stop() {}, setVolume() {}, playing: false };
+
+/** Build feature `scenes`: no define means on. */
+const SCENES = typeof __GWEN_SCENES__ !== "undefined" ? __GWEN_SCENES__ : true;
+/** Build feature `sceneKeepAlive`: no define means on. */
+const KEEPALIVE = typeof __GWEN_SCENE_KEEPALIVE__ !== "undefined" ? __GWEN_SCENE_KEEPALIVE__ : true;
+
+/**
+ * True for a scene scope and for every scope a scene owns. `onEnter` runs in an entry scope of type
+ * `plugin` owned by the scene: the owner is read, not the type.
+ */
+function inScene(scope: IGwenScope | null): scope is IGwenScope {
+  return scope !== null && (scope.meta.type === "scene" || scope.owner !== null);
+}
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -30,27 +44,22 @@ function isAssetRef(source: SoundSource): source is AssetRef<"audio"> {
 interface Voice {
   readonly stop: () => void;
   readonly gain: GainNodeLike;
+  readonly rate: AudioParamLike;
   /** Distance gain of the last render update. 1 outside 2D spatial sources. */
   attenuation: number;
 }
 
 /**
- * Plays a sound from an actor, a system, or `onEnter` / `onExit`. Not valid in a scene factory.
+ * Plays a sound from an actor, a system, a scene factory, or `onEnter` / `onExit`.
  * In an actor the sound pans (2D) or is positioned (3D) from the actor transform and stops when the
- * actor is despawned. In a system it stops when the system is unused. Where no scope owns it, it
- * plays until `stop()` or until the audio plugin is torn down.
+ * actor is despawned. In a system it stops when the system is unused. In a scene, or in a scope a
+ * scene owns, it stops when the scene is left and freezes while a `keepAlive` scene sleeps. Where no
+ * scope owns it, it plays until `stop()` or until the audio plugin is torn down.
  */
 export function useSound(source: SoundSource, options: SoundOptions = {}): SoundHandle {
   const engine = useEngine("useSound");
   const scope = getCurrentScope();
   const kind = scope?.meta.type;
-  if (kind === "scene") {
-    throw new GwenContextError(GwenContextErrorCodes.OUTSIDE_ENGINE_CONTEXT, "useSound", {
-      hint: __GWEN_DEV__
-        ? "useSound() cannot run in a scene factory. Call it in an actor, a system, or onEnter/onExit."
-        : undefined,
-    });
-  }
   const service = engine.tryInject("audio");
   const runtime = service === undefined ? undefined : runtimeOf(service);
   if (runtime === undefined) return INERT;
@@ -80,6 +89,13 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
   let generation = 0;
   let queued = 0;
   const voices = new Set<Voice>();
+  /** True while the `keepAlive` scene that owns the sound sleeps: its voices are frozen. */
+  let asleep = false;
+  /** Frozen: playback rate 0 and gain 0. Else rate 1 and `volume × attenuation`. */
+  const hear = (voice: Voice): void => {
+    voice.gain.gain.value = asleep ? 0 : volume * voice.attenuation;
+    voice.rate.value = asleep ? 0 : 1;
+  };
 
   const start = (buffer: AudioBuffer): void => {
     const context = runtime.context;
@@ -105,11 +121,11 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       node.connect(gain);
     }
     gain.connect(busNode);
-    const voice: Voice = { stop: () => end(), gain, attenuation: 1 };
+    const voice: Voice = { stop: () => end(), gain, rate: node.playbackRate, attenuation: 1 };
     const update = (pose: ListenerPose): void => {
       if (panner === undefined || where === undefined) return;
       voice.attenuation = applySource(panner, where(), pose, maxDistance);
-      gain.gain.value = volume * voice.attenuation;
+      gain.gain.value = asleep ? 0 : volume * voice.attenuation;
     };
     const untrack = runtime.track(() => end());
     const end = (): void => {
@@ -132,6 +148,8 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
       runtime.spatial.add(update);
       update(runtime.pose);
     }
+    // A sound played while its scene sleeps starts frozen and plays at the wake.
+    if (asleep) hear(voice);
     node.start();
   };
 
@@ -141,7 +159,15 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     for (const voice of voices) voice.stop();
   };
 
-  if (kind === "actor" || kind === "system") scope?.onCleanup(stop);
+  if (kind === "actor" || kind === "system" || (SCENES && inScene(scope))) scope?.onCleanup(stop);
+  if (SCENES && KEEPALIVE && inScene(scope)) {
+    asleep = scope.state === "asleep";
+    const unwatch = scope.onStateChange((state) => {
+      asleep = state === "asleep";
+      for (const voice of voices) hear(voice);
+    });
+    scope.onCleanup(unwatch);
+  }
 
   return {
     play() {
@@ -183,7 +209,7 @@ export function useSound(source: SoundSource, options: SoundOptions = {}): Sound
     setVolume(next) {
       if (!Number.isFinite(next)) return;
       volume = clamp01(next);
-      for (const voice of voices) voice.gain.gain.value = volume * voice.attenuation;
+      for (const voice of voices) hear(voice);
     },
     get playing() {
       return voices.size > 0;

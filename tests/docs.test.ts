@@ -66,6 +66,12 @@ describe.each(PAGES)("docs ($lang)", (page) => {
     expect(text).toContain("`keepAlive`");
   });
 
+  it("api page states the kept-scene music pattern: spawn the music actor in onEnter only when fresh", () => {
+    const text = readText(page.api);
+    expect(text).toContain("onEnter((_params, info) => { if (info?.fresh) music.spawn(); })");
+    expect(text).toContain("`fresh: false`");
+  });
+
   it("api page shows the headless case (state unavailable) and links the assets headless recipe", () => {
     const text = readText(page.api);
     expect(text).toContain('`"unavailable"`');

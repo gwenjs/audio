@@ -60,6 +60,13 @@ Valide dans un acteur, dans un système, dans la factory d'une scène, et dans `
 - **Acteur :** le son panote en 2D depuis le transform de l'acteur. Il s'arrête quand l'acteur est despawné.
 - **Système :** le son n'est pas spatial, sauf si vous réglez `spatial: true` et donnez `position`. Il s'arrête quand le système est retiré.
 - **Scène :** un son créé dans la factory de la scène ou dans `onEnter` s'arrête quand on quitte la scène. Pendant qu'une scène `keepAlive` dort, les sons de sa factory se figent (vitesse de lecture 0, gain 0) et reprennent sur le même nœud au réveil. Un son créé dans `onEnter` s'arrête quand la scène s'endort.
+
+  Un acteur spawné dans `onEnter` appartient à la scène, pas à l'entrée : il dort et se réveille avec une scène `keepAlive`, et son son aussi. `onEnter` s'exécute de nouveau à chaque réveil avec `fresh: false`. Spawnez un acteur de musique seulement à la première entrée, sinon chaque réveil ajoute une boucle :
+
+  ```ts
+  const music = useActor(Music);
+  onEnter((_params, info) => { if (info?.fresh) music.spawn(); });
+  ```
 - **Ailleurs :** il joue jusqu'à `stop()` ou jusqu'à l'arrêt du plugin.
 
 ## SoundOptions

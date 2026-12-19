@@ -53,10 +53,11 @@ Un bus non déclaré signale `AUDIO:BUS_UNKNOWN` et ne change rien. `getVolume` 
 useSound(source: SoundSource, options?: SoundOptions): SoundHandle
 ```
 
-Valide dans un acteur, dans un système, et dans `onEnter` et `onExit`. Dans la factory d'une scène, il lève `GwenContextError` `CORE:OUTSIDE_ENGINE_CONTEXT`. Si le plugin audio n'est pas installé, il renvoie un handle qui ne fait rien.
+Valide dans un acteur, dans un système, dans la factory d'une scène, et dans `onEnter` et `onExit`. Si le plugin audio n'est pas installé, il renvoie un handle qui ne fait rien.
 
 - **Acteur :** le son panote en 2D depuis le transform de l'acteur. Il s'arrête quand l'acteur est despawné.
 - **Système :** le son n'est pas spatial, sauf si vous réglez `spatial: true` et donnez `position`. Il s'arrête quand le système est retiré.
+- **Scène :** un son créé dans la factory de la scène ou dans `onEnter` s'arrête quand on quitte la scène. Pendant qu'une scène `keepAlive` dort, les sons de sa factory se figent (vitesse de lecture 0, gain 0) et reprennent sur le même nœud au réveil. Un son créé dans `onEnter` s'arrête quand la scène s'endort.
 - **Ailleurs :** il joue jusqu'à `stop()` ou jusqu'à l'arrêt du plugin.
 
 ## SoundOptions

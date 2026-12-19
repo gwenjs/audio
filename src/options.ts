@@ -81,6 +81,9 @@ export function validateAudioOptions(options: Readonly<AudioOptions>): readonly 
   if (typeof pauseOnHidden !== "boolean") {
     issues.push(issue("pauseOnHidden", "a boolean", pauseOnHidden));
   }
+  if (options.spatial !== undefined && typeof options.spatial !== "boolean") {
+    issues.push(issue("spatial", "a boolean", options.spatial));
+  }
   if (typeof listenerViewport !== "string" || listenerViewport === "") {
     issues.push(issue("listenerViewport", "a non-empty string", listenerViewport));
   }

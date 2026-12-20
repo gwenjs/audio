@@ -1,5 +1,5 @@
 // Real app builds through `gwen()`: the audio module declares its features, `gwen:features` decides them.
-// Each fixture game lists `@gwenjs/audio` in `gwen.config.ts`; its `node_modules/@gwenjs/audio` links to
+// Each fixture game lists `audio(...)` from `@gwenjs/audio/module` in `gwen.config.ts`; its `node_modules/@gwenjs/audio` links to
 // this package, so the module and the runtime are the built `dist` (run `pnpm build` first).
 import fs from "node:fs";
 import path from "node:path";
@@ -39,13 +39,22 @@ function isFeaturesApi(value: unknown): value is FeaturesApi {
   return typeof value === "object" && value !== null && "flags" in value && "doubts" in value;
 }
 
-/** A game whose `src/systems/Game.ts` is `system`, with `config` added to its `gwen.config.ts`. */
-export function writeGame(games: string, name: string, system: string, config = ""): string {
+/**
+ * A game whose `src/systems/Game.ts` is `system`, with `config` added to its `gwen.config.ts` and
+ * `options` the argument of `audio(...)` in its `modules`.
+ */
+export function writeGame(
+  games: string,
+  name: string,
+  system: string,
+  config = "",
+  options = "",
+): string {
   const dir = path.join(games, name);
   const files: Record<string, string> = {
     "package.json": `{ "name": "fixture-${name}", "private": true, "type": "module" }\n`,
     "index.html": `<!doctype html>\n<html><body><script type="module" src="/@gwenjs/gwen-entry"></script></body></html>\n`,
-    "gwen.config.ts": `export default {\n  modules: ["@gwenjs/audio"],\n  engine: { variant: "light", maxEntities: 64 },\n${config}};\n`,
+    "gwen.config.ts": `import audio from "@gwenjs/audio/module";\n\nexport default {\n  modules: [audio(${options})],\n  engine: { variant: "light", maxEntities: 64 },\n${config}};\n`,
     "src/plugins/game.ts": `import { definePlugin } from "@gwenjs/kit/plugin";\nimport { Game } from "../systems/Game";\nexport default definePlugin(() => ({ name: "fixture:game", setup: (engine) => engine.use(Game()) }));\n`,
     "src/systems/Game.ts": system,
   };

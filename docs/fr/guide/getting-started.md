@@ -4,7 +4,19 @@
 gwen add @gwenjs/audio
 ```
 
-La commande installe `@gwenjs/audio` et l'ajoute à `modules` dans `gwen.config.ts`. Sans module, installez le plugin à la main et déclarez vos bus.
+La commande installe `@gwenjs/audio` et l'ajoute à `modules` dans `gwen.config.ts`. Les options du module sont l'argument de `audio(...)`, importé de `@gwenjs/audio/module` :
+
+```ts
+// gwen.config.ts
+import { defineConfig } from "@gwenjs/app";
+import audio from "@gwenjs/audio/module";
+
+export default defineConfig({
+  modules: [audio({ masterVolume: 0.8, buses: { sfx: { volume: 1 }, music: { volume: 0.5 } } })],
+});
+```
+
+Sans module, installez le plugin à la main et déclarez vos bus.
 
 ```ts
 import { createAudioPlugin } from "@gwenjs/audio";

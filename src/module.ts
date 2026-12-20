@@ -55,7 +55,7 @@ export default defineGwenModule<Omit<AudioOptions, "context">>({
       options,
     });
     kit.addAutoImports([{ name: "useSound", from: "@gwenjs/audio" }]);
-    // The key set under `audio` in `gwen.config.ts`, on the plugin or on a bus.
+    // The key set in `audio({ ... })` of `gwen.config.ts`, on the plugin or on a bus.
     const buses = Object.values(options.buses ?? {});
     if (
       options.followTimeScale !== undefined ||

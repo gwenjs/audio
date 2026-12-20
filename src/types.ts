@@ -102,7 +102,7 @@ export interface AudioOptions {
   followTimeScale?: boolean;
   pauseOnHidden?: boolean;
   /**
-   * Default of `spatial` for a sound played in an actor. Default `true`. `false` under `audio` in
+   * Default of `spatial` for a sound played in an actor. Default `true`. `audio({ spatial: false })` in
    * `gwen.config.ts`: the build leaves the spatial code out (module flag `audioSpatial`), and a call that
    * passes `spatial: true` or `position` fails the build with `VITE:FEATURE_OFF`.
    */

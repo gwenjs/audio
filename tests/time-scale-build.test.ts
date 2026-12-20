@@ -28,13 +28,13 @@ function isFlagsApi(value: unknown): value is FlagsApi {
   return typeof value === "object" && value !== null && "flags" in value;
 }
 
-/** A game with one system that runs `call`, and `config` added to its `gwen.config.ts`. */
-function writeGame(name: string, call: string, config = ""): string {
+/** A game with one system that runs `call`, `config` added to its `gwen.config.ts`, `options` the argument of `audio(...)`. */
+function writeGame(name: string, call: string, config = "", options = ""): string {
   const dir = path.join(games, name);
   const files: Record<string, string> = {
     "package.json": `{ "name": "fixture-${name}", "private": true, "type": "module" }\n`,
     "index.html": `<!doctype html>\n<html><body><script type="module" src="/@gwenjs/gwen-entry"></script></body></html>\n`,
-    "gwen.config.ts": `export default {\n  modules: ["@gwenjs/audio"],\n  engine: { variant: "light", maxEntities: 64 },\n${config}};\n`,
+    "gwen.config.ts": `import audio from "@gwenjs/audio/module";\n\nexport default {\n  modules: [audio(${options})],\n  engine: { variant: "light", maxEntities: 64 },\n${config}};\n`,
     "src/plugins/game.ts": `import { definePlugin } from "@gwenjs/kit/plugin";\nimport { Game } from "../systems/Game";\nexport default definePlugin(() => ({ name: "fixture:game", setup: (engine) => engine.use(Game()) }));\n`,
     // The call is on line 6.
     "src/systems/Game.ts": `import { defineSystem } from "@gwenjs/core/system";\nimport { useSound } from "@gwenjs/audio";\n\nexport const Game = defineSystem("Game", () => {\n  const buffer = new AudioBuffer({ length: 1, sampleRate: 44100 });\n  ${call}\n});\n`,
@@ -97,12 +97,12 @@ describe("module feature audioTimeScale in a real gwen() build", { timeout: TIME
     }).toEqual({ off: { flag: false, code: false }, on: { flag: true, code: true } });
   });
 
-  it("the key under audio in gwen.config.ts, no use and no features key: on", async () => {
+  it("the key in audio({ ... }) of gwen.config.ts, no use and no features key: on", async () => {
     const plugin = await buildGame(
-      writeGame("config-plugin", PLAIN, `  audio: { followTimeScale: true },\n`),
+      writeGame("config-plugin", PLAIN, "", `{ followTimeScale: true }`),
     );
     const bus = await buildGame(
-      writeGame("config-bus", PLAIN, `  audio: { buses: { sfx: { followTimeScale: true } } },\n`),
+      writeGame("config-bus", PLAIN, "", `{ buses: { sfx: { followTimeScale: true } } }`),
     );
     expect({ plugin: plugin.audioTimeScale, bus: bus.audioTimeScale }).toEqual({
       plugin: true,

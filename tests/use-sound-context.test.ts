@@ -2,6 +2,7 @@
 import type { GwenEngine } from "#gwen/core";
 import { defineSystem } from "#gwen/system";
 import { defineScene } from "#gwen/scene";
+import { startScenes } from "@gwenjs/core/testing";
 import { GwenContextError } from "@gwenjs/kit";
 import { afterEach, describe, expect, it } from "vitest";
 import { useSound } from "../src/index.js";
@@ -40,7 +41,7 @@ describe("useSound contexts", () => {
     });
     let thrown: unknown;
     try {
-      engine.run(() => Scene({ register() {} }));
+      await startScenes(engine, (registry) => registry.register(Scene), Scene.sceneName);
     } catch (error) {
       thrown = error;
     }

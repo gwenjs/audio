@@ -7,6 +7,16 @@ gwen add @gwenjs/audio
 ```
 
 ```ts
+// gwen.config.ts
+import { defineConfig } from "@gwenjs/app";
+import audio from "@gwenjs/audio/module";
+
+export default defineConfig({
+  modules: [audio({ masterVolume: 0.8, buses: { sfx: { volume: 1 }, music: { volume: 0.5 } } })],
+});
+```
+
+```ts
 import { defineActor, definePrefab } from "@gwenjs/core/actor";
 import { defineAsset } from "@gwenjs/assets";
 import { useSound } from "@gwenjs/audio";

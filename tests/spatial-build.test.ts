@@ -25,7 +25,8 @@ afterAll(() => {
 const PLAIN = `useSound(buffer).play();`;
 const OPT_IN = `useSound(buffer, { spatial: true }).play();`;
 const POSITION = `useSound(buffer, { position: () => ({ x: 1, y: 0, z: 0 }) }).play();`;
-const NOT_SPATIAL = `  audio: { spatial: false },\n`;
+/** The argument of `audio(...)` in `modules`. */
+const NOT_SPATIAL = `{ spatial: false }`;
 const FORCED_OFF = `  features: { audioSpatial: false },\n`;
 /** A system with no `useSound`. */
 const UNBOUND = `${SYSTEM_IMPORT}\n\nexport const Game = defineSystem("Game", () => {});\n`;
@@ -38,8 +39,13 @@ const ALIAS = systemCalling(`sound(buffer).play();`).replace(
 );
 
 /** The build, or the message it failed with. */
-async function game(name: string, system: string, config = ""): Promise<Built | string> {
-  const dir = writeGame(games, name, system, config);
+async function game(
+  name: string,
+  system: string,
+  config = "",
+  options = "",
+): Promise<Built | string> {
+  const dir = writeGame(games, name, system, config, options);
   return (await buildError(dir)) ?? buildGame(dir);
 }
 
@@ -68,10 +74,10 @@ describe("module feature audioSpatial in a real gwen() build", { timeout: TIMEOU
     expect(built).toEqual({ imported: on, auto: on, alias: on, optOut: on, unbound: off });
   });
 
-  it("happy: audio.spatial false, no opt-in call or never bound: off, no panner code, a smaller bundle", async () => {
+  it("happy: audio({ spatial: false }), no opt-in call or never bound: off, no panner code, a smaller bundle", async () => {
     const on = await game("on", systemCalling(PLAIN));
-    const off = await game("off", systemCalling(PLAIN), NOT_SPATIAL);
-    const unbound = await game("unbound", UNBOUND, NOT_SPATIAL);
+    const off = await game("off", systemCalling(PLAIN), "", NOT_SPATIAL);
+    const unbound = await game("unbound", UNBOUND, "", NOT_SPATIAL);
     expect({
       off: shape(off),
       unbound: shape(unbound),
@@ -83,18 +89,20 @@ describe("module feature audioSpatial in a real gwen() build", { timeout: TIMEOU
     });
   });
 
-  it("audio.spatial false: a spatial: true or position call fails with VITE:FEATURE_OFF at the file and line, naming the module", async () => {
-    const optIn = await game("opt-in", systemCalling(OPT_IN), NOT_SPATIAL);
-    const position = await game("position", systemCalling(POSITION), NOT_SPATIAL);
+  it("audio({ spatial: false }): a spatial: true or position call fails with VITE:FEATURE_OFF at the file and line, naming the module", async () => {
+    const optIn = await game("opt-in", systemCalling(OPT_IN), "", NOT_SPATIAL);
+    const position = await game("position", systemCalling(POSITION), "", NOT_SPATIAL);
     // A doubt is not a use: the feature stays off, and the doubt is reported with file and line.
     const doubt = await game(
       "doubt-off",
       systemCalling(`const options = { bus: "sfx" };\n  useSound(buffer, options).play();`),
+      "",
       NOT_SPATIAL,
     );
     const optOut = await game(
       "opt-out-off",
       systemCalling(`useSound(buffer, { spatial: false }).play();`),
+      "",
       NOT_SPATIAL,
     );
     const moduleOff = (what: string) =>
@@ -127,11 +135,12 @@ describe("module feature audioSpatial in a real gwen() build", { timeout: TIMEOU
     const plain = await game("forced-plain", systemCalling(PLAIN), FORCED_OFF);
     const spatial = await game("forced-spatial", systemCalling(OPT_IN), FORCED_OFF);
     const position = await game("forced-position", systemCalling(POSITION), FORCED_OFF);
-    // `audio: { spatial: false }` with it: actor sounds are not spatial, a plain call builds off.
+    // `audio({ spatial: false })` with it: actor sounds are not spatial, a plain call builds off.
     const plainNotSpatial = await game(
       "forced-plain-not-spatial",
       systemCalling(PLAIN),
-      `${FORCED_OFF}${NOT_SPATIAL}`,
+      FORCED_OFF,
+      NOT_SPATIAL,
     );
     const configOff = (what: string) =>
       expect.stringMatching(

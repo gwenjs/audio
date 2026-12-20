@@ -1,6 +1,6 @@
 {
   "name": "@gwenjs/audio",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Audio plugin for GWEN",
   "license": "MPL-2.0",
   "repository": {

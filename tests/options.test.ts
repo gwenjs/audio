@@ -40,6 +40,25 @@ describe("options.validate", () => {
     });
   });
 
+  it('buses.music.ignorePause "yes" rejects use() with CORE:PLUGIN_OPTIONS_INVALID naming the path', async () => {
+    const engine = await openEngine();
+    const plugin = createAudioPlugin(fromJson('{"buses":{"music":{"ignorePause":"yes"}}}'));
+    let thrown: unknown;
+    try {
+      await engine.use(plugin);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({
+      code: "CORE:PLUGIN_OPTIONS_INVALID",
+      issues: [{ path: "buses.music.ignorePause", expected: "a boolean", received: "string yes" }],
+    });
+    expect(thrown instanceof Error ? thrown.message : "").toContain(
+      '"buses.music.ignorePause" expected a boolean',
+    );
+    expect(engine.tryInject("audio")).toBeUndefined();
+  });
+
   it("every bad option is listed, in field order", () => {
     const plugin = createAudioPlugin(
       fromJson(
@@ -86,5 +105,29 @@ describe("options.validate", () => {
     expect(paths({ masterVolume: 1.0001 })).toEqual(["masterVolume"]);
     expect(paths({ masterVolume: -0.0001 })).toEqual(["masterVolume"]);
     expect(paths({ buses: { music: { volume: 1.0001 } } })).toEqual(["buses.music.volume"]);
+  });
+
+  it('followTimeScale "yes" on the plugin and on a bus rejects use() naming both paths', async () => {
+    const engine = await openEngine();
+    const plugin = createAudioPlugin(
+      fromJson('{"followTimeScale":"yes","buses":{"sfx":{"followTimeScale":1}}}'),
+    );
+    await expect(engine.use(plugin)).rejects.toMatchObject({
+      code: "CORE:PLUGIN_OPTIONS_INVALID",
+      issues: [
+        { path: "buses.sfx.followTimeScale", expected: "a boolean", received: "number 1" },
+        { path: "followTimeScale", expected: "a boolean", received: "string yes" },
+      ],
+    });
+  });
+
+  it('spatial "yes" rejects use() naming the path', async () => {
+    const engine = await openEngine();
+    await expect(
+      engine.use(createAudioPlugin(fromJson('{"spatial":"yes"}'))),
+    ).rejects.toMatchObject({
+      code: "CORE:PLUGIN_OPTIONS_INVALID",
+      issues: [{ path: "spatial", expected: "a boolean", received: "string yes" }],
+    });
   });
 });

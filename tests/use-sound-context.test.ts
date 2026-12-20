@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import type { GwenEngine } from "@gwenjs/core";
-import { defineSystem } from "@gwenjs/core/system";
-import { defineScene } from "@gwenjs/core/scene";
+import type { GwenEngine } from "#gwen/core";
+import { defineSystem } from "#gwen/system";
+import { defineScene } from "#gwen/scene";
 import { GwenContextError } from "@gwenjs/kit";
 import { afterEach, describe, expect, it } from "vitest";
 import { useSound } from "../src/index.js";
@@ -33,10 +33,10 @@ function gesture(type: string): void {
 }
 
 describe("useSound contexts", () => {
-  it("useSound in a scene factory throws GwenContextError naming useSound", async () => {
+  it("useSound in a scene factory is valid: the sound plays and stops at plugin teardown", async () => {
     const { engine, context } = await openWorld();
     const Scene = defineScene("sound-scene-factory", () => {
-      useSound(new FakeBuffer());
+      useSound(new FakeBuffer(), { loop: true }).play();
     });
     let thrown: unknown;
     try {
@@ -44,9 +44,12 @@ describe("useSound contexts", () => {
     } catch (error) {
       thrown = error;
     }
-    expect(thrown).toBeInstanceOf(GwenContextError);
-    expect(thrown).toMatchObject({ composable: "useSound", code: "CORE:OUTSIDE_ENGINE_CONTEXT" });
-    expect(context.sources).toHaveLength(0);
+    expect({ thrown, sources: context.sources.map((s) => [s.starts, s.stops]) }).toEqual({
+      thrown: undefined,
+      sources: [[1, 0]],
+    });
+    await engine.stop();
+    expect(context.sources.map((s) => [s.starts, s.stops])).toEqual([[1, 1]]);
   });
 
   it("useSound with no engine current throws GwenContextError", () => {

@@ -27,6 +27,8 @@ export interface BufferSourceLike {
   buffer: AudioBuffer | null;
   loop: boolean;
   onended: ((event: Event) => void) | null;
+  /** 0 freezes the playhead, 1 is normal speed. */
+  readonly playbackRate: AudioParamLike;
   connect(destination: unknown): unknown;
   disconnect(): void;
   start(when?: number): void;
@@ -87,8 +89,24 @@ export interface AudioContextLike {
 /** Options of {@link createAudioPlugin}. */
 export interface AudioOptions {
   masterVolume?: number;
-  buses?: Record<string, { volume?: number; muted?: boolean }>;
+  /**
+   * `ignorePause`: the sounds of the bus play while the simulation is held (pause menu, hidden
+   * tab). Default `true` for the buses named exactly `music` and `ui`, else `false`.
+   * `followTimeScale`: the default of the option of the same name for the sounds of the bus.
+   */
+  buses?: Record<
+    string,
+    { volume?: number; muted?: boolean; ignorePause?: boolean; followTimeScale?: boolean }
+  >;
+  /** Default of `followTimeScale` for every sound. A bus and a sound override it. Default `false`. */
+  followTimeScale?: boolean;
   pauseOnHidden?: boolean;
+  /**
+   * Default of `spatial` for a sound played in an actor. Default `true`. `audio({ spatial: false })` in
+   * `gwen.config.ts`: the build leaves the spatial code out (module flag `audioSpatial`), and a call that
+   * passes `spatial: true` or `position` fails the build with `VITE:FEATURE_OFF`.
+   */
+  spatial?: boolean;
   listenerViewport?: string;
   /** Test and host seam. A function: not configurable from `gwen.config.ts`. */
   context?: () => AudioContextLike;
@@ -115,6 +133,18 @@ export interface SoundOptions {
   spatial?: boolean;
   position?: () => SoundPosition;
   maxDistance?: number;
+  /**
+   * `true`: plays while the simulation is held (`engine:pause`). `false`: freezes and resumes at the
+   * same position. Default: the bus setting, or `true` when the owner runs on the real clock (a
+   * modal overlay scene and what it owns).
+   */
+  ignorePause?: boolean;
+  /**
+   * `true`: the playback rate follows `engine.time.timeScale` (slow motion). Default: the bus setting,
+   * else the plugin setting, else `false`; `false` when the owner runs on the real clock. Needs the
+   * build feature `audioTimeScale`, which a use turns on.
+   */
+  followTimeScale?: boolean;
 }
 
 /** Handle returned by {@link useSound}. */

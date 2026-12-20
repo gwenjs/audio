@@ -21,8 +21,10 @@ Fournit le service `audio`. Il lit quatre services s'ils sont installés : `asse
 | Option | Défaut | Rôle |
 |---|---|---|
 | `masterVolume` | `1` | Volume du bus `master`, de 0 à 1. |
-| `buses` | `{}` | Bus nommés, chacun `{ volume?, muted? }`. Chaque bus alimente `master`. `master` n'est pas un nom valide ici. |
+| `buses` | `{}` | Bus nommés, chacun `{ volume?, muted?, ignorePause?, followTimeScale? }`. Chaque bus alimente `master`. `master` n'est pas un nom valide ici. `ignorePause` vaut `true` par défaut pour les bus nommés exactement `music` et `ui`, sinon `false`. |
+| `followTimeScale` | `false` | Valeur par défaut de `followTimeScale` pour chaque son. Le réglage du bus et celui du son l'emportent. |
 | `pauseOnHidden` | `true` | Suspend le contexte quand l'onglet est caché, et le reprend quand il est visible. |
+| `spatial` | `true` | Valeur par défaut de `spatial` pour un son joué dans un acteur. `false` retire aussi le code spatial (panner, listener, écouteur `engine:render`) du build ; un appel `useSound` qui passe `spatial: true` ou `position` fait alors échouer le build avec `VITE:FEATURE_OFF`. |
 | `listenerViewport` | `"main"` | Le viewport dont la caméra est l'auditeur. |
 | `context` | aucun | Une fonction qui renvoie le contexte. Une prise pour les tests ou l'hôte : une fonction ne peut pas venir de `gwen.config.ts`. |
 
@@ -53,10 +55,18 @@ Un bus non déclaré signale `AUDIO:BUS_UNKNOWN` et ne change rien. `getVolume` 
 useSound(source: SoundSource, options?: SoundOptions): SoundHandle
 ```
 
-Valide dans un acteur, dans un système, et dans `onEnter` et `onExit`. Dans la factory d'une scène, il lève `GwenContextError` `CORE:OUTSIDE_ENGINE_CONTEXT`. Si le plugin audio n'est pas installé, il renvoie un handle qui ne fait rien.
+Valide dans un acteur, dans un système, dans la factory d'une scène, et dans `onEnter` et `onExit`. Si le plugin audio n'est pas installé, il renvoie un handle qui ne fait rien.
 
 - **Acteur :** le son panote en 2D depuis le transform de l'acteur. Il s'arrête quand l'acteur est despawné.
 - **Système :** le son n'est pas spatial, sauf si vous réglez `spatial: true` et donnez `position`. Il s'arrête quand le système est retiré.
+- **Scène :** un son créé dans la factory de la scène ou dans `onEnter` s'arrête quand on quitte la scène. Pendant qu'une scène `keepAlive` dort, les sons de sa factory se figent (vitesse de lecture 0, gain 0) et reprennent sur le même nœud au réveil. Un son créé dans `onEnter` s'arrête quand la scène s'endort.
+
+  Un acteur spawné dans `onEnter` appartient à la scène, pas à l'entrée : il dort et se réveille avec une scène `keepAlive`, et son son aussi. `onEnter` s'exécute de nouveau à chaque réveil avec `fresh: false`. Spawnez un acteur de musique seulement à la première entrée, sinon chaque réveil ajoute une boucle :
+
+  ```ts
+  const music = useActor(Music);
+  onEnter((_params, info) => { if (info?.fresh) music.spawn(); });
+  ```
 - **Ailleurs :** il joue jusqu'à `stop()` ou jusqu'à l'arrêt du plugin.
 
 ## SoundOptions
@@ -66,9 +76,11 @@ Valide dans un acteur, dans un système, et dans `onEnter` et `onExit`. Dans la 
 | `bus` | `"master"` | Le bus sur lequel jouer. |
 | `volume` | `1` | De 0 à 1. |
 | `loop` | `false` | Un son en boucle qui joue déjà ou attend ignore `play()`. |
-| `spatial` | `true` dans un acteur, sinon `false` | Panoter ou positionner le son. |
+| `spatial` | le `spatial` du plugin dans un acteur (`true`), sinon `false` | Panoter ou positionner le son. Demande la fonctionnalité de build `audioSpatial` : active quand le jeu lie `useSound` avec la valeur par défaut du module `spatial: true` ; désactivée quand il ne le lie jamais. `audio({ spatial: false })` dans `modules` la retire ; un appel qui passe `spatial: true` ou `position` fait alors échouer le build avec `VITE:FEATURE_OFF`, son fichier et sa ligne. `features: { audioSpatial: false }` échoue de même pour toute liaison de `useSound`, sauf si `audio({ spatial: false })` est aussi posé. Désactivée, `spatial` et `position` sont ignorés. |
 | `position` | le transform de l'acteur | Une fonction qui renvoie `{ x, y, z }` en unités monde. |
 | `maxDistance` | aucun | En 2D, le gain décroît linéairement de 1 à l'auditeur jusqu'à 0 à cette distance. En 3D, c'est la limite du `PannerNode`. |
+| `ignorePause` | le réglage du bus ; `true` dans une scène overlay modale | `false` : le son se fige sur `engine:pause` (menu pause, onglet caché, `holdSimulation`) et reprend sur le même nœud à `engine:resume`. `true` : il continue de jouer. |
+| `followTimeScale` | le réglage du bus, sinon celui du plugin, sinon `false` ; `false` dans une scène overlay modale | `true` : la vitesse de lecture suit `engine.time.timeScale` (`max(0, timeScale)`), mise à jour à `engine:timescale` seulement. Un son figé reste à 0. Demande la fonctionnalité de build `audioTimeScale` : un appel `useSound` qui pose l'option, ou la clé sous `audio` dans `gwen.config.ts`, l'active. Désactivée, l'option lève `AUDIO:FEATURE_DISABLED` en dev. |
 
 Avec une caméra 2D (orthographique), le pan va de -1 à 1 sur la demi-largeur du viewport. Il reste à 0 sans `screenService`. Avec une caméra 3D (perspective), un panner positionne le son. Sans caméra active, l'auditeur est à l'origine. L'auditeur est relu à chaque `engine:render`.
 

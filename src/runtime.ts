@@ -1,7 +1,9 @@
 import { createBuses } from "./buses.js";
 import type { Buses } from "./buses.js";
+import type { AudioPolicy } from "./policy.js";
 import { createPose, writeListener } from "./spatial.js";
 import type { ListenerPose } from "./spatial.js";
+import type { TimeScalePolicy } from "./time-scale.js";
 import type {
   AudioContextLike,
   AudioOptions,
@@ -21,6 +23,12 @@ export interface AudioRuntime {
   whenReady(job: () => void): void;
   /** Registers a `stop` that `dispose()` calls before the context closes. Returns its removal. */
   track(stop: () => void): () => void;
+  /** The pause policy. Set by `setup()` when the build feature `simulationHold` is on. */
+  policy?: AudioPolicy;
+  /** The `followTimeScale` policy. Set by `setup()` when the build feature `audioTimeScale` is on. */
+  timeScale?: TimeScalePolicy;
+  /** `spatial` of a sound played in an actor that does not set it: the plugin option, default `true`. */
+  readonly actorSpatial: boolean;
   /** Spatial sources, updated by `render()` with the listener pose. */
   readonly spatial: Set<(pose: ListenerPose) => void>;
   /** The listener pose of the last `render()` or `refreshPose()`. */
@@ -32,6 +40,10 @@ export interface AudioRuntime {
   /** Stops every tracked sound, removes every DOM listener, disconnects every bus and closes the context. */
   dispose(): void;
 }
+
+/** Module flag of `audioSpatial`, declared in `module.ts`: no define means on. */
+declare const __GWEN_AUDIO_SPATIAL__: boolean | undefined;
+const SPATIAL = typeof __GWEN_AUDIO_SPATIAL__ !== "undefined" ? __GWEN_AUDIO_SPATIAL__ : true;
 
 const UNLOCK_EVENTS = ["pointerdown", "keydown", "touchend"] as const;
 
@@ -127,11 +139,12 @@ export function createRuntime(
         stoppers.delete(stop);
       };
     },
+    actorSpatial: options.spatial !== false,
     spatial,
     pose,
     refreshPose: () => readPose(pose),
     render() {
-      if (context === undefined || disposed) return;
+      if (!SPATIAL || context === undefined || disposed) return;
       writeListener(context.listener, readPose(pose));
       for (const update of spatial) update(pose);
     },

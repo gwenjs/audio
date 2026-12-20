@@ -59,11 +59,17 @@ describe.each(PAGES)("docs ($lang)", (page) => {
     for (const name of names) expect(text, name).toMatch(new RegExp(`^\\| \`${name}\\b`, "m"));
   });
 
-  it("api page says where useSound is valid and what it throws in a scene factory", () => {
+  it("api page says useSound is valid in a scene factory and how a sleeping keepAlive scene freezes it", () => {
     const text = readText(page.api);
     expect(text).toContain("onEnter");
-    expect(text).toContain("GwenContextError");
-    expect(text).toContain("CORE:OUTSIDE_ENGINE_CONTEXT");
+    expect(text).not.toContain("CORE:OUTSIDE_ENGINE_CONTEXT");
+    expect(text).toContain("`keepAlive`");
+  });
+
+  it("api page states the kept-scene music pattern: spawn the music actor in onEnter only when fresh", () => {
+    const text = readText(page.api);
+    expect(text).toContain("onEnter((_params, info) => { if (info?.fresh) music.spawn(); })");
+    expect(text).toContain("`fresh: false`");
   });
 
   it("api page shows the headless case (state unavailable) and links the assets headless recipe", () => {

@@ -1,4 +1,4 @@
-import type { GwenEngine } from "@gwenjs/core";
+import type { GwenEngine } from "#gwen/core";
 import { AudioErrorCodes, reportWarning } from "./errors.js";
 import type { AudioRuntime } from "./runtime.js";
 import type { AudioService } from "./types.js";

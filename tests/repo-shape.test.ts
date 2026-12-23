@@ -1,11 +1,44 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { isRecord, readJson, readText, root, section, sources } from "./support/repo.js";
 
 const CORE_RANGE = "^1.0.0-alpha.0";
 const SCHEMA_RANGE = "^0.1.1";
 const STACK_PIN = /^1\.0\.0-integration\.\d{14}\.g[0-9a-f]{7}$/;
+
+/** The types `text` takes from a `#gwen/*` entry. A type imported without the `type` keyword is not seen. */
+function engineTypeImports(file: string, text: string): string[] {
+  const found: string[] = [];
+  const add = (name: string, from: ts.Node | undefined): void => {
+    if (from === undefined || !ts.isStringLiteralLike(from)) return;
+    if (from.text.startsWith("#gwen/")) found.push(`${file}: ${name} from ${from.text}`);
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node)) {
+      const clause = node.importClause;
+      const names = clause?.namedBindings;
+      if (clause?.isTypeOnly) add(clause.getText(), node.moduleSpecifier);
+      else if (names !== undefined && ts.isNamedImports(names)) {
+        for (const name of names.elements)
+          if (name.isTypeOnly) add(name.getText(), node.moduleSpecifier);
+      }
+    } else if (ts.isExportDeclaration(node)) {
+      const names = node.exportClause;
+      if (node.isTypeOnly) add(node.getText(), node.moduleSpecifier);
+      else if (names !== undefined && ts.isNamedExports(names)) {
+        for (const name of names.elements)
+          if (name.isTypeOnly) add(name.getText(), node.moduleSpecifier);
+      }
+    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+      add(node.getText(), node.argument.literal);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true));
+  return found;
+}
 
 describe("repository shape", () => {
   it("package.json exists and names @gwenjs/audio under MPL-2.0 with LICENSE in files", () => {
@@ -176,8 +209,17 @@ describe("repository shape", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("src takes no type from a #gwen entry: the engine type is GwenPluginEngine of @gwenjs/schema", () => {
+    const files = sources(path.join(root, "src")).map((full) =>
+      path.relative(root, full).split(path.sep).join("/"),
+    );
+    expect(files.length, "src files").toBeGreaterThan(0);
+
+    expect(files.flatMap((file) => engineTypeImports(file, readText(file)))).toEqual([]);
+  });
+
   // Reads dist: `pnpm build` runs first, as for the conformance and public API tests.
-  it("the built declarations import the core by its package name, not a #gwen id or a path", () => {
+  it("the built declarations take the engine type from the schema and import @gwenjs packages by name, not a #gwen id or a path", () => {
     const declarations = readdirSync(path.join(root, "dist")).filter((file) =>
       file.endsWith(".d.ts"),
     );
@@ -185,11 +227,11 @@ describe("repository shape", () => {
     const specifiers = declarations.flatMap((file) =>
       [...readText(`dist/${file}`).matchAll(/\bfrom\s+["']([^"']+)["']/g)]
         .map((match) => match[1] ?? "")
-        .filter((specifier) => specifier.startsWith("#gwen/") || specifier.includes("@gwenjs/core"))
+        .filter((specifier) => specifier.startsWith("#gwen/") || specifier.includes("@gwenjs/"))
         .map((specifier) => `${file}: ${specifier}`),
     );
-    expect(specifiers).toContain("service.d.ts: @gwenjs/core");
-    expect(specifiers.filter((entry) => !/: @gwenjs\/core(\/[a-z]+)?$/.test(entry))).toEqual([]);
+    expect(specifiers).toContain("service.d.ts: @gwenjs/schema");
+    expect(specifiers.filter((entry) => !/: @gwenjs\/[a-z-]+(\/[a-z]+)?$/.test(entry))).toEqual([]);
   });
 
   it("the editor types of the #gwen entries come from @gwenjs/vite/virtual", () => {

@@ -29,6 +29,8 @@
     "values": [
       "default"
     ],
-    "types": []
+    "types": [
+      "AudioOptions"
+    ]
   }
 }

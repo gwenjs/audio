@@ -6,7 +6,7 @@
 import { createAudioPlugin, useSound } from "@gwenjs/audio";
 ```
 
-`./module` exports `default`, the module declaration. Set its options under the `audio` key of `gwen.config.ts`: it installs the plugin and auto-imports `useSound`.
+`./module` exports `default`, the module declaration, and the type `AudioOptions`. Set its options under the `audio` key of `gwen.config.ts`: it installs the plugin and auto-imports `useSound`.
 
 ## createAudioPlugin
 

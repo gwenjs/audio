@@ -1,6 +1,8 @@
 import { defineGwenModule } from "@gwenjs/kit/module";
 import type { AudioOptions } from "./types.js";
 
+export type { AudioOptions } from "./types.js";
+
 export default defineGwenModule<Omit<AudioOptions, "context">>({
   meta: { name: "@gwenjs/audio", configKey: "audio" },
   features(options) {

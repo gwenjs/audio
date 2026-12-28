@@ -47,6 +47,6 @@ Docs, API and error codes: <https://gwenjs.github.io/audio/>.
 `AudioContextLike`, `AudioOptions`, `AudioParamLike`, `AudioProvides`, `AudioService`,
 `AudioState`, `BufferSourceLike`, `GainNodeLike`, `ListenerLike`, `PannerLike`, `SoundHandle`,
 `SoundOptions`, `SoundPosition`, `SoundSource`, `StereoPannerLike`. The `./module` entry exports
-`default`.
+`default` and the type `AudioOptions`.
 
 Headless runs report `state "unavailable"`.
